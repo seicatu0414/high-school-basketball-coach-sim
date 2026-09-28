@@ -2,17 +2,37 @@
 
 ## 1. Year loop
 
+scoutingを年度冒頭だけの単発フェーズにはしない。
+
 ```text
-Middle-school scouting
-  -> recruiting
-  -> new class enters
+new class enters / new school year
+  -> roster setup
   -> training / measurements
   -> scrimmages
   -> official matches / tournaments
   -> injuries / events / tactical adjustments
-  -> graduation
+  -> graduation / roster transition
   -> alumni update
   -> next season
+```
+
+上記の年間進行と**並行して**、次年度新入生に対するscouting / recruitingを進める。
+
+```text
+twice-monthly regular scouting
+  + special leads from alumni / local contacts / tournaments
+      ↓
+discover / re-observe candidates
+      ↓
+narrow estimates
+      ↓
+recruiting decisions
+      ↓
+incoming class finalized
+      ↓
+general / spontaneous entrants
+      ↓
+roster safety fill if needed
 ```
 
 30年以上繰り返せることを前提にする。
@@ -213,3 +233,58 @@ college -> pro / non-pro -> active -> retired -> coach?
 低頻度のcareer-state transitionとmilestoneで十分。
 
 目的は高校時代への再接続。
+
+
+## 14. Scouting loop
+
+定期scoutingは月2回・年間24回を原則保証する。
+
+各scouting opportunityでは:
+
+- 新規候補探索
+- 大会 / 地域視察
+- 特定候補の再観察
+- 評価レンジの改善
+
+などを行う。
+
+OB等によるspecial leadは定期枠とは別に0〜6回程度を初期目安とする。
+
+scouting opportunity数と獲得人数は分離する。
+
+獲得上限はRequirements 4.4に従い、通常最大新入生数の半数と実入学者数の半数のうち小さい方を超えない。
+
+## 15. Roster safety loop
+
+年度更新時:
+
+```text
+graduates leave
+   ↓
+normal incoming class finalized
+   ↓
+project next roster size
+   ↓
+below roster safety floor?
+   ├─ no  -> finalize roster
+   └─ yes -> add non-player-selected general / spontaneous entrants
+              ↓
+            finalize roster
+```
+
+safety fillは通常最大新入生数を超える場合があるが、scouting獲得枠は増やさない。
+
+目的は弱小校を「人数不足でゲーム不能」にするのではなく、「人数はいるが層が薄い」状態として成立させること。
+
+## 16. Alumni boundary
+
+MVPではOBとの再接続を軽量イベントとして扱う。
+
+例:
+
+- scouting tip
+- candidate introduction
+- practice visit
+- public milestone
+
+恒常的なOB scout / coachの雇用・配置・育成などのstaff managementはPost-MVPとする。
