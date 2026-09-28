@@ -27,6 +27,6 @@
 
 ## Version
 
-- Requirements version: `v0.4`
+- Requirements version: `v0.5`
 - Documentation language: Japanese
 - Project stage: pre-implementation / requirements design
