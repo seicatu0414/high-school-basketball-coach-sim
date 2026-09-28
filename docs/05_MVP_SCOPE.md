@@ -7,6 +7,8 @@
 - AI校
 - 3学年
 - 新入生生成
+- roster size / safety floor
+- 一般入部によるroster safety fill
 - 卒業
 - 年度進行
 - 最低限の大会構造
@@ -24,7 +26,10 @@
 - 不確実なスカウト評価
 - range / star / comments
 - scouting qualityによる精度差
-- incoming class recruitment
+- 月2回 / 年24回の定期scouting opportunity
+- 低頻度の追加scouting lead
+- recruiting cap
+- 一般入部を含むincoming class recruitment
 
 ### Development
 - training categories
@@ -58,6 +63,7 @@
 - injury events
 - basic event chains
 - notification throttling
+- 軽量なOB scouting tip / practice visit
 
 ### Other
 - scrimmages
@@ -70,6 +76,7 @@
 - 1-3-1
 - Box-and-One
 - advanced matchup / player instructions
+- persistent alumni scout / coach roles
 - richer alumni system
 - coaches / staff
 - camps / travel
