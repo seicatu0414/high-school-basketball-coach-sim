@@ -22,6 +22,7 @@
 - dominantHand
 - homeRegion
 - previousTeam
+- highSchoolEntryRoute
 - primaryPosition
 - secondaryPositions
 
@@ -64,6 +65,11 @@
 - scoutingQuality
 - preferredStyle
 - currentRoster
+- rosterTargetRange
+- rosterSafetyFloor
+- scoutingNetwork
+- alumniNetwork
+- developmentReputation
 - schoolHistory
 
 AI校も同じ概念を持つ。
@@ -77,6 +83,11 @@ AI校も同じ概念を持つ。
 - trainingPlan
 - tacticFamiliarity
 - schedule
+- normalIncomingClassRange
+- normalIncomingClassMax
+- recruitingCap
+- projectedRosterAfterGraduation
+- scoutingOpportunities[]
 - tournamentResults
 - seasonSummary
 
@@ -93,6 +104,41 @@ AI校も同じ概念を持つ。
 - confidence
 
 ScoutReportはTrue Abilityのコピーではない。
+
+## 5.1 ScoutingOpportunity
+
+- opportunityId
+- teamSeasonId
+- date
+- sourceType
+- sourceEntityId?
+- opportunityType
+- targetRegion?
+- targetPlayerIds[]
+- outcome / discoveredPlayerIds[]
+- consumed
+
+sourceType例:
+
+- regular
+- alumni
+- localCoach
+- tournamentDiscovery
+
+1 opportunity = 1 recruitではない。新規探索にも既存選手の再観察にも使用できる。
+
+## 5.2 RecruitmentState
+
+- playerId
+- schoolId
+- season
+- discoveryState
+- interestState
+- observationCount
+- recruitingStatus
+- entryRoute?
+
+scoutingで直接獲得した人数と、一般入部等の人数を区別できる構造にする。
 
 ## 6. Measurement
 
