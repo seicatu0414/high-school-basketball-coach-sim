@@ -186,7 +186,7 @@ Player-facing例:
 
 ### 4.5 Regular scouting opportunities
 
-中学生を観察する定期スカウト行動枠を**月2回、年間24回程度**設ける。
+中学生を観察する定期スカウト行動枠を**月2回、年間24回を原則保証**する。
 
 これは「24人の新規候補を保証する」という意味ではない。
 
@@ -814,7 +814,7 @@ Opponent候補:
 
 ## 14. Alumni / post-high-school
 
-### 12.1 Philosophy
+### 14.1 Philosophy
 
 卒業後は**浅く、長く**追う。
 
@@ -828,7 +828,7 @@ Opponent候補:
 
 詳細な大学 / プロ試合シミュレーションは行わない。
 
-### 12.2 Alumni events
+### 14.2 Alumni events
 
 - pro milestone
 - practice visit
@@ -940,6 +940,8 @@ Do not build:
 - direct exposure of internal true stats
 - one universal Basketball IQ stat
 - high-level scout that guarantees truth
+- player-selected recruits filling the entire incoming class
+- unlimited scouting/recruiting growth from alumni accumulation
 - unexplained random buffs
 - event spam
 - oversized post-high-school simulation
