@@ -87,8 +87,8 @@
 
 ## D-017: Only part of the incoming class is player-recruited
 
-**Decision**: scouting / recruitingによる獲得上限は、当該年度の最大新入生数のおおむね半数とする。  
-**Reason**: 新入生全員を最適化して選ぶ状態を避け、一般入部の無名選手が後に主力へ成長する余地を構造的に残すため。
+**Decision**: scouting / recruitingによる獲得上限は、`floor(通常最大新入生数 / 2)` と `floor(実際の新入生総数 / 2)` の小さい方とする。  
+**Reason**: 不作年でも新入生全員を最適化して選ぶ状態を避け、一般入部の無名選手が後に主力へ成長する余地を構造的に残すため。
 
 ## D-018: Scouting has a guaranteed cadence but uncertain value
 
@@ -104,3 +104,14 @@
 
 **Decision**: OB networkは候補発見、scouting情報、練習訪問、指導者候補などの機会を増やす方向へ作用させる。  
 **Reason**: 長期プレイの蓄積を実感させながら、Potentialの不透明性や世代の当たり外れを維持するため。OB人数に比例した無限の恒久強化は行わない。
+
+
+## D-021: Roster safety fill is non-recruited
+
+**Decision**: 卒業と通常新入生確定後にロスターが学校状態ごとの安全下限を下回る場合、一般入部・自主入部による安全補充を行う。必要なら通常最大新入生数を一時的に超えてよいが、scouting獲得枠は増やさない。  
+**Reason**: 不作年が重なって人数不足そのものがゲーム継続を阻害することを防ぎつつ、弱小校の弱さを選手層の薄さとして残すため。
+
+## D-022: Alumni MVP role is event-level, staff role is post-MVP
+
+**Decision**: MVPではOBのscouting tip・候補紹介・練習訪問等を軽量イベントとして扱い、恒常的なOB scout / coachの雇用・配置・育成はPost-MVPとする。  
+**Reason**: 長期プレイの世代接続をMVPでも体験できるようにしつつ、staff managementの肥大化を避けるため。
