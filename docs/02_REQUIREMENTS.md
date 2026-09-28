@@ -721,7 +721,7 @@ UIで `Speed -10` のような内部modifierを直接見せない。
 
 一般入部の無名選手が後に大きく成長する可能性を重要な体験として残す。
 
-## 14. Long-term school development
+## 12. Long-term school development
 
 ### 12.1 Gradual improvement, not permanent snowballing
 
@@ -784,7 +784,7 @@ UIで `Speed -10` のような内部modifierを直接見せない。
 
 長期成長は毎年の最高戦力を保証するものではなく、**極端に弱い世代を減らし、一定以上のチームを作りやすくする方向**を基本とする。
 
-## 15. Scrimmages
+## 13. Scrimmages
 
 練習試合の目的:
 
