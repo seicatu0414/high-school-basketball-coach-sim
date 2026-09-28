@@ -36,7 +36,7 @@
 
 ## Status
 
-- Requirements: **v0.4**
+- Requirements: **v0.5**
 - Game engine / UI framework: **未決定**
 - Initial platform: **未決定**
 - Real schools / real players: **使用しない**
