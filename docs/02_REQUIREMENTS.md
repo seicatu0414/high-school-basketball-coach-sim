@@ -1,4 +1,4 @@
-# Requirements v0.4
+# Requirements v0.5
 
 > **Authority:** このファイルが要求仕様の正本。設計・実装・UI案が本書と矛盾する場合は本書を優先する。  
 > **North Star:** 「生成された架空選手について、プレイヤー自身が数年後に物語を語りたくなること」。
@@ -168,6 +168,78 @@ Player-facing例:
 - 見落としが少ない
 
 ただし100%正解にはならない。特にPotentialは外れやすい。
+
+
+### 4.4 Recruiting cap
+
+各年度にスカウト・勧誘によって獲得できる新入生数は、**その学校に設定された当該年度の最大新入生数のおおむね半数を上限**とする。
+
+奇数時の端数処理など具体値はバランス調整対象とするが、原則として新入生の半数以上は一般入部・自主入部など、プレイヤーが事前に直接選択していない選手が含まれる状態を維持する。
+
+目的は:
+
+- ロスター全員をプレイヤーが事前選別する状態を避ける
+- 一般入部の無名選手が後に主力へ成長する余地を残す
+- scoutingを「正解選手だけを集める作業」にしない
+
+こと。
+
+### 4.5 Regular scouting opportunities
+
+中学生を観察する定期スカウト行動枠を**月2回、年間24回程度**設ける。
+
+これは「24人の新規候補を保証する」という意味ではない。
+
+1回のスカウト行動では状況に応じて:
+
+- 大会や地域を視察し、複数の新規候補を発見する
+- 既に発見済みの特定選手を再観察する
+- 身体情報・プレースタイル・判断傾向などの追加情報を得る
+- 既存評価レンジの精度を高める
+
+などを選択できる。
+
+新規候補探索と、既存候補の評価精度向上を同じ限られた行動枠の中で選ばせることを重視する。
+
+### 4.6 Additional scouting opportunities
+
+定期24回とは別に、低確率の情報イベントによって追加のスカウト機会を得る場合がある。
+
+例:
+
+- OBから地元中学生の噂を聞く
+- OBが後輩や知人の選手を紹介する
+- 地域指導者から情報が入る
+- 大会・練習試合などで偶然有望選手を発見する
+
+初期目安として追加機会は**年間0〜6回程度**とし、通常年の総スカウト機会が概ね**24〜30回前後**に収まるバランスから調整を開始する。
+
+長期プレイではOBネットワーク等の蓄積によって追加情報を得る機会がやや増えてもよい。
+
+ただしOB・関係者から紹介された選手だからといって高Potentialを保証しない。
+
+**追加情報は「正解」ではなく「観察する機会」を増やすもの**とする。
+
+### 4.7 Observation count and acquisition count are separate
+
+年間のスカウト行動回数と、最終的に獲得できる人数は別の制約として扱う。
+
+多数の候補を観察しても、最終獲得人数は4.4の上限に従う。
+
+これにより、
+
+`発見 -> 初期観察 -> 再観察 -> 重点候補 -> 勧誘 -> 獲得`
+
+という絞り込みをゲームプレイとして成立させる。
+
+長期プレイによってスカウト能力が向上しても、主な恩恵は:
+
+- 候補発見数の増加
+- 見落としの減少
+- 推定レンジの改善
+- 情報入手速度の向上
+
+とし、獲得上限そのものを無制限に増やす方向にはしない。
 
 ## 5. Development
 
@@ -417,10 +489,13 @@ AI校も:
 MVP初期案:
 
 - 32 schools
-- 10〜15 players / school
-- 約400 active players
-- 100〜150 generated players / year
+- roster sizeは学校状態により概ね12〜23 players / school
+- 弱小校: 12〜15
+- 中堅校: 14〜18
+- 強豪校: 18〜23
 - fictional single-region worldから開始
+
+active players / generated players per yearの総数は、上記ロスター設計と新入生数の確定後に再計算する。
 
 これは調整可能な初期値であり絶対要件ではない。
 
@@ -577,7 +652,15 @@ UIで `Speed -10` のような内部modifierを直接見せない。
 
 ### 10.7 Initial injury balance target
 
-15-player teamの初期目安:
+怪我頻度は年間件数だけでなく、**同時に通常戦力として利用できる人数**も主要なバランス指標とする。
+
+特にスタミナ・疲労・軽傷・復帰直後を含めた状態を考慮し、通常プレイでは**健康〜ほぼ健康な選手が8名以上いる状態**を重要な安全基準とする。
+
+これは常時8名以上を保証するという意味ではなく、7名以下になる危機的状況も発生してよい。ただし、6名以下で長期間戦うことや、怪我の連鎖によって試合成立そのものが困難になる状態は通常プレイでは稀とする。
+
+複数選手が既に離脱している場合、練習負荷低下やローテーション変更等によって追加の怪我リスクが自然に下がる余地を持たせる。必要であれば中程度以上の怪我が極端に集中しにくくなる弱い内部安全補正を設けてもよいが、怪我抽選そのものを停止するような完全保証にはしない。
+
+年間件数の初期値はチーム人数に応じて調整し、15-player team換算では従来案を参考値とする:
 
 - discomfort: several / year
 - minor: 2〜4 / year
@@ -585,7 +668,123 @@ UIで `Speed -10` のような内部modifierを直接見せない。
 - major: once / 2〜5 seasons
 - season-altering: once / 5〜10 seasons
 
-## 11. Scrimmages
+## 11. Roster / incoming class
+
+### 11.1 Roster philosophy
+
+学校の強さは所属選手の能力だけでなく、**選手層の厚さ**でも表現する。
+
+弱小校であっても、通常開始時からバスケットボール部として継続運営できる人数を基本的に確保する。
+
+弱小校の弱さを単純な人数不足ではなく、主力と控えの能力差・ポジション偏り・経験不足などで表現する。
+
+### 11.2 Initial roster ranges
+
+初期目安:
+
+| School state | Roster size |
+|---|---:|
+| 弱小 | 12〜15 |
+| 中堅 | 14〜18 |
+| 強豪 | 18〜23 |
+
+強豪校では主要ローテーション外・ベンチ外となる選手が複数存在してよい。
+
+学校状態から人数を機械的に固定せず、卒業人数・勧誘結果・一般入部・評判・現在の学年構成等によって揺らぐ。
+
+### 11.3 Incoming class size
+
+新入生数は固定しない。
+
+初期目安:
+
+- 弱小: 通常4〜5、少ない年3、多い年6程度
+- 中堅: 通常5〜6、概ね4〜7程度
+- 強豪: 通常6〜8、概ね5〜9程度
+
+**3名入学は通常値ではなく明確な不作年**として扱う。
+
+新入生必要数は現在部員数、卒業予定人数、学年構成、ポジション構成等から変化する。
+
+### 11.4 Recruited players are only part of the class
+
+新入生全員をプレイヤーがスカウトで選択する仕様にはしない。
+
+新入生には:
+
+- scouting / recruitingで獲得した選手
+- 一般入部
+- 自主的に入部した選手
+- プレイヤーがスカウト段階で把握していなかった選手
+
+を含める。
+
+一般入部の無名選手が後に大きく成長する可能性を重要な体験として残す。
+
+## 14. Long-term school development
+
+### 12.1 Gradual improvement, not permanent snowballing
+
+長期プレイではOB、人脈、育成実績、学校評判等が蓄積し、学校運営の効率や平均的な戦力形成能力が徐々に向上してよい。
+
+ただし、時間経過だけで毎年一方向に強くなる仕様にはしない。
+
+目指す体験は:
+
+**当たり年・外れ年・黄金世代・谷間世代を繰り返しながら、長期的なチームの質が緩やかに向上すること。**
+
+長期プレイで主に向上するのは:
+
+- scouting候補を発見する効率
+- scouting情報の質
+- 育成環境
+- OB network
+- 学校評判
+- 選手からの認知
+- 運営上の選択肢
+
+とする。
+
+真のPotential、毎年の生成選手の質、怪我回避、成長結果を保証しない。
+
+### 12.2 Reputation mean reversion
+
+学校評判は永久資産ではない。
+
+最近の大会成績や育成実績を強く反映し、過去の実績は時間とともに影響が弱まる。
+
+中堅状態を自然な中央値とし、極端に高い・低い評判は、継続的な実績がなければ徐々に中間方向へ戻りやすくする。
+
+強豪校へ直接ペナルティを与えるのではなく、
+
+- 主力卒業
+- scouting評価の外れ
+- 世代ごとの生成ブレ
+- 怪我
+- 大会連戦による疲労
+- 他校の黄金世代
+- reputationの平均回帰
+
+によって自然な低迷・再建を発生させる。
+
+### 12.3 Institutional legacy
+
+長年の運営によって学校には:
+
+- OB
+- 育成実績
+- scouting network
+- 指導経験
+- 学校史
+- reputation
+
+が蓄積する。
+
+これらを万能な単一ステータスへまとめず、個別の学校資産として扱う。
+
+長期成長は毎年の最高戦力を保証するものではなく、**極端に弱い世代を減らし、一定以上のチームを作りやすくする方向**を基本とする。
+
+## 15. Scrimmages
 
 練習試合の目的:
 
@@ -613,7 +812,7 @@ Opponent候補:
 - rival
 - travel invitation
 
-## 12. Alumni / post-high-school
+## 14. Alumni / post-high-school
 
 ### 12.1 Philosophy
 
@@ -641,7 +840,23 @@ Opponent候補:
 
 スターほどpublic milestoneが出やすいが、非スターでもcoach等の道がある。
 
-## 13. History / archive
+### 14.3 Alumni network as school asset
+
+長期プレイではOBが現在の学校運営へ再接続する機会を増やす。
+
+例:
+
+- OBが地元中学生の情報を持ち込む
+- 後輩を紹介する
+- scouting活動を補助する
+- 大学・プロで活躍するOBが練習訪問する
+- 低確率で指導者・scout候補として戻る
+
+OBによる恩恵は主に**機会・情報・選択肢の増加**として表現し、人数に比例した無限の恒久能力ボーナスにはしない。
+
+過去のスターが必ず優秀な指導者・scoutになる仕様にもせず、OBから紹介された選手の質も保証しない。
+
+## 15. History / archive
 
 選手の重要履歴を保存する。
 
@@ -660,7 +875,7 @@ Opponent候補:
 
 School Historyとして過去選手・大会結果・重要イベントへアクセスできること。
 
-## 14. MVP
+## 16. MVP
 
 MVP must include:
 
@@ -684,7 +899,7 @@ MVP must include:
 - yearly progression
 - player history
 
-## 15. Post-MVP
+## 17. Post-MVP
 
 - 1-3-1
 - Box-and-One
@@ -696,7 +911,7 @@ MVP must include:
 - richer school history
 - deeper medical / rehab
 
-## 16. Explicitly not MVP
+## 18. Explicitly not MVP
 
 - 3D
 - online multiplayer
@@ -707,7 +922,7 @@ MVP must include:
 - voice acting
 - all 47 prefectures
 
-## 17. Non-functional requirements
+## 19. Non-functional requirements
 
 - 30+ year saves
 - fast AI simulation
@@ -717,7 +932,7 @@ MVP must include:
 - save compatibility should be treated as important
 - balance values should be externalized rather than scattered magic numbers
 
-## 18. Anti-goals
+## 20. Anti-goals
 
 Do not build:
 
@@ -734,7 +949,7 @@ Do not build:
 - instant 100% recovery
 - graphics-first development that weakens simulation
 
-## 19. Canonical player-story example
+## 21. Canonical player-story example
 
 佐藤 蓮 / PG:
 
