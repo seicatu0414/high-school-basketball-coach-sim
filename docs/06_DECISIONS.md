@@ -78,3 +78,29 @@
 
 **Decision**: JBA/FIBA系を基準にしつつRuleSetを抽象化する。  
 **Reason**: ルール差分をゲームロジックへ直書きすると拡張しづらいため。
+
+
+## D-016: Weak teams are shallow, not non-functional
+
+**Decision**: 弱小校でも原則12名程度以上のロスターを持ち、通常状態では健康〜ほぼ健康な選手8名以上を重要な安全基準とする。  
+**Reason**: 人数不足と怪我の組み合わせで再建開始前に試合運営が破綻し、初期離脱を招くことを避けるため。弱さは主に能力・経験・選手層の薄さで表現する。
+
+## D-017: Only part of the incoming class is player-recruited
+
+**Decision**: scouting / recruitingによる獲得上限は、当該年度の最大新入生数のおおむね半数とする。  
+**Reason**: 新入生全員を最適化して選ぶ状態を避け、一般入部の無名選手が後に主力へ成長する余地を構造的に残すため。
+
+## D-018: Scouting has a guaranteed cadence but uncertain value
+
+**Decision**: 定期スカウト機会を月2回・年間24回原則保証し、OB等による追加機会0〜6回程度を加えて通常年24〜30回前後を初期目標とする。  
+**Reason**: scoutingを主要ループとして十分触らせつつ、毎週の作業にはしないため。1回の機会は新規候補発見にも既存候補の再観察にも使え、獲得人数とは分離する。
+
+## D-019: Long-term strength improves gradually with mean reversion
+
+**Decision**: 長期プレイでは学校の平均的な運営効率・情報量は緩やかに向上してよいが、reputationは中堅相当へ平均回帰する性質を持たせる。  
+**Reason**: 強豪化の達成感を残しつつ、永久的な正のフィードバックで毎年自動的に強くなる状態を防ぎ、黄金期・低迷・再建の波を自然発生させるため。
+
+## D-020: Alumni create opportunities, not certainty
+
+**Decision**: OB networkは候補発見、scouting情報、練習訪問、指導者候補などの機会を増やす方向へ作用させる。  
+**Reason**: 長期プレイの蓄積を実感させながら、Potentialの不透明性や世代の当たり外れを維持するため。OB人数に比例した無限の恒久強化は行わない。
