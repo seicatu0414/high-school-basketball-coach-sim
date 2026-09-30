@@ -1,44 +1,79 @@
-# MVP Scope
+# MVP Scope — synchronized with Requirements v0.54
+
+`02_REQUIREMENTS_v0.54_complete.md` と矛盾する場合はRequirementsを優先する。
 
 ## MVP — must have
 
 ### World
+
 - 架空学校
+- プレイヤー地域の32校を基準とするdetailed simulation
+- 全国大会用のlightweight external-region schools
 - AI校
 - 3学年
 - 新入生生成
+- annual hidden middle-school prospect cohort
 - roster size / safety floor
 - 一般入部によるroster safety fill
 - 卒業
 - 年度進行
-- 最低限の大会構造
+- district / prefectural / nationalの最低限の大会構造
 
 ### Player
+
 - 基本プロフィール
-- hidden abilities
+- middle-school / high-school stageを区別可能
+- hidden technical / physical abilities
 - decision attributes
+- decomposed Basketball IQ
+- Mental structure（v0.54では主にclutch）
+- hidden injury resistance
 - hidden Potential / growth curve
 - physical growth
 - measurement history
 - player history archive
+- G〜A+の年齢非依存absolute grade presentation
 
 ### Scouting / recruiting
+
 - 不確実なスカウト評価
 - range / star / comments
 - scouting qualityによる精度差
+- scouting networkによる視察先 / 情報量差
 - 月2回 / 年24回の定期scouting opportunity
+- text-based scouting destination choices
+- qualitative destination expectation
+- 通常視察結果3〜6枚程度のcandidate cards
+- 新規候補 / 既知候補 / 評価更新候補の混在
+- candidate discovery / re-observation
+- unified candidate list
+- candidate card UI
+- right-side scrollable candidate detail panel
+- detailed skill estimated ranges
+- Basketball IQ summary
+- Mental summary
+- Injury resistance summary
+- scouting history
+- auto-generated read-only observation memo
 - 低頻度の追加scouting lead
+- OB紹介を通常視察先から分離
+- planned normal incoming count
 - recruiting cap
 - 一般入部を含むincoming class recruitment
 
 ### Development
+
 - training categories
 - playing-time experience
 - position / role
+- role / position adaptability
 - tactic familiarity
 - growth observation
+- growth spurt / awkwardness
+- periodic measurements
 
 ### Match
+
 - coach mode
 - simple 2D visualization
 - starters / rotation
@@ -48,28 +83,40 @@
 - man-to-man
 - 2-3 zone
 - 3-2 zone
+- decision abilityとexecution abilityの分離
+- Mental / fatigue / injuryを含む自律行動
 
 ### Health
+
 - injury risk
+- injury resistance
 - severity tiers
 - body part
 - staged recovery
 - restricted return
 - playing-hurt decision
+- temporary performance effects
+- rare permanent effects
+- roster-wide availability safety target
 
 ### Events
+
 - school / team events
 - growth observation events
 - injury events
 - basic event chains
 - notification throttling
-- 軽量なOB scouting tip / practice visit
+- 軽量なOB scouting tip / candidate introduction / practice visit
+- eventが直接能力値を不自然に増減させない
 
 ### Other
+
 - scrimmages
 - tournaments
 - yearly progression
 - history / archive
+- 30+ year save assumption
+- configurable RuleSet
 
 ## Post-MVP
 
@@ -83,6 +130,7 @@
 - richer relationships
 - deeper school history
 - deeper medical / rehab system
+- middle-school grade 1〜2 long-term tracking
 
 ## Explicitly not MVP
 
@@ -93,7 +141,7 @@
 - detailed pro game simulation
 - scripted story campaign
 - voice acting
-- full Japan 47-prefecture simulation
+- full Japan 47-prefecture detailed simulation
 
 ## Scope test
 
