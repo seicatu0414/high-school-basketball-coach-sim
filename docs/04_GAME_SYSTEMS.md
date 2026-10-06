@@ -7,9 +7,11 @@
 scoutingを年度冒頭だけの単発フェーズにはしない。
 
 ```text
-new class enters / new school year
-  -> roster setup
-  -> student manager grade-up / new manager intake
+school-year turnover
+  -> outgoing grade-3 student managers graduate
+  -> remaining student managers grade up
+  -> new grade-1 student managers enter as needed
+  -> new class enters / roster setup
   -> training / measurements
   -> scrimmages
   -> official matches / tournaments
@@ -95,9 +97,11 @@ player notices growth
 
 成長イベントが成長を発生させるのではなく、成長を観測する場合がある。
 
-身長は`heightGrowthCeiling`へ向けてgrowthCurve / maturation state / ageに従って推移する。`remainingHeightGrowth`は固定真値ではなく導出値。
+身長はauthoritativeな`currentHeight`を`heightGrowthCeiling`へ向けてgrowthCurve / maturationState / ageに従って更新する。`remainingHeightGrowth`は固定真値ではなく導出値。
 
-体重はbodyFrame / naturalWeightRange / weightGrowthTendency / muscleGainTendency / physical training / injury等から変化する。
+体重はauthoritativeな`currentWeight`を、bodyFrame / naturalWeightRange / weightGrowthTendency / muscleGainTendency / physical training / injury等から更新する。
+
+身体測定はcurrentHeight / currentWeightを観測したsnapshotであり、測定誤差を含みうる。最後の測定値を次回の成長計算や試合時modifierへTrue Stateとしてfeed backしない。
 
 試合時の体重影響はbase abilityを書き換えず、初期値として:
 
@@ -488,16 +492,22 @@ result context headerには視察日 / 視察先 / 地域 / 大会・試合種�
 Student Managerは高校生として年度サイクルに参加する。
 
 ```text
+school-year turnover
+  ↓
+graduate outgoing grade 3 managers
+  ↓
+archive their manager history
+  ↓
+grade up remaining grade 1 / grade 2 managers
+  ↓
+add new grade 1 managers as needed
+  ↓
 new school year
-  ↓
-existing managers grade up
-  ↓
-grade 3 managers graduate
-  ↓
-new grade 1 manager intake as needed
   ↓
 season reminders / light events
 ```
+
+卒業判定は**進級前の学年**を基準に行う。高3を先に高4へ進級させてから卒業判定する処理は禁止する。
 
 MVPでは概ね1〜3名を想定し、manager能力による大きなsimulation bonusは持たせない。
 
