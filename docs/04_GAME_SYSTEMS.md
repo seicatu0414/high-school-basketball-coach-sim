@@ -1,4 +1,6 @@
-# Game Systems
+# Game Systems — synchronized with Requirements v0.54
+
+`02_REQUIREMENTS_v0.54_complete.md` と矛盾する場合はRequirementsを優先する。
 
 ## 1. Year loop
 
@@ -16,26 +18,36 @@ new class enters / new school year
   -> next season
 ```
 
-上記の年間進行と**並行して**、次年度新入生に対するscouting / recruitingを進める。
+上記と並行して次年度新入生へのscouting / recruitingを行う。
+
+次年度候補サイクル:
 
 ```text
+generate detailed-region annual middle-school prospect cohort
+  ↓
+determine each school's planned normal incoming count
+  ↓
+calculate recruiting cap
+  ↓
 twice-monthly regular scouting
   + special leads from alumni / local contacts / tournaments
-      ↓
+  ↓
 discover / re-observe candidates
-      ↓
+  ↓
 narrow estimates
-      ↓
+  ↓
 recruiting decisions
-      ↓
-incoming class finalized
-      ↓
-general / spontaneous entrants
-      ↓
+  ↓
+non-player-selected entrants allocated
+  ↓
 roster safety fill if needed
+  ↓
+incoming class finalized
 ```
 
 30年以上繰り返せることを前提にする。
+
+外部地域は同一概念をlightweight simulationで扱ってよい。
 
 ## 2. Information pipeline
 
@@ -48,14 +60,17 @@ EVIDENCE
    - scout observation
    ↓ interpretation
 ESTIMATE
-   - B〜A
-   - ★★★〜★★★★★
+   - F〜D
+   - E+〜D+
+   - ★★☆〜★★★★☆
    - qualitative comments
    ↓
 PLAYER DECISION
 ```
 
 `TRUE STATE -> UI` に直結しない。
+
+gradeは中学生〜高校3年で共通の絶対尺度。
 
 ## 3. Growth pipeline
 
@@ -75,12 +90,25 @@ player notices growth
 
 成長イベントが成長を発生させるのではなく、成長を観測する場合がある。
 
+growth spurtの初期目安は1〜3 players / team / year程度。
+
+急成長中は:
+
+- awkwardness
+- shooting consistency低下
+- agility低下
+- fatigue増加
+
+等が一時的に起こりうる。
+
 ## 4. Match decision pipeline
 
 ```text
 Game state
-  + player ability
+  + technical / physical ability
   + decision attributes
+  + tactical understanding
+  + mental attributes
   + tactic
   + familiarity
   + instruction
@@ -94,8 +122,12 @@ Execution / outcome
 判断能力と実行能力を分ける。
 
 例:
+
 - Shot Selectionが高い -> 良いシュートを選びやすい
 - 3P abilityが高い -> 選んだ3Pを成功させやすい
+- clutch等のMental -> 特定のプレッシャー状況で行動・実行へ影響しうる
+
+Basketball IQ / MentalのPlayer-facing summaryをシミュレーションの単一入力値として使わない。
 
 ## 5. Tactical effectiveness
 
@@ -114,6 +146,14 @@ Execution / outcome
 
 戦術変更には短期的な習熟コストがありうる。
 
+低習熟では:
+
+- rotation mistake
+- spacing mistake
+- assignment miss
+
+が増える。
+
 ## 6. Timeout
 
 Timeout = match中に強く介入できる希少資源。
@@ -121,10 +161,11 @@ Timeout = match中に強く介入できる希少資源。
 用途:
 
 - tactic change
+- defensive scheme change
 - matchup change
 - tempo change
 - individual instruction
-- injury/minutes decision
+- injury / minutes decision
 
 通常プレー中に何でも即変更できるゲームにしない。
 
@@ -146,24 +187,36 @@ Timeout = match中に強く介入できる希少資源。
 ## 8. Injury state machine
 
 ```text
-load / fatigue / history / condition / growth
-             ↓
-          risk state
-             ↓
-        injury onset
-             ↓
- treatment / rehab
-             ↓
- restricted practice
-             ↓
- match-eligible
-             ↓
- restricted return
-             ↓
- full recovery
+load
++ fatigue
++ cumulative fatigue
++ injury resistance
++ injury history
++ condition
++ growth state
++ context
++ randomness
+        ↓
+     risk state
+        ↓
+   injury onset
+        ↓
+treatment / rehab
+        ↓
+restricted practice
+        ↓
+match-eligible
+        ↓
+restricted return
+        ↓
+full recovery
 ```
 
 Playing hurtは別のリスク計算を発生させる。
+
+通常の怪我はbase abilityを直接書き換えず、temporary effective performanceへ作用する。
+
+長期離脱ではsharpness / conditioning / tactic familiarityが低下しうる。
 
 ## 9. Event pipeline
 
@@ -182,6 +235,8 @@ State
 3. 選手履歴として残す価値があるか
 4. プレイヤーへ通知する価値があるか
 
+イベントが直接「3P +10」等の成長を作る設計にはしない。
+
 ## 10. Event chain examples
 
 ```text
@@ -190,6 +245,7 @@ injury -> ace out -> bench starts -> bench develops -> role competition
 mild injury -> tournament -> play through -> delayed recovery
 major injury -> teammate rises -> changed role
 OB visit -> motivation -> development
+OB scouting tip -> candidate discovered -> repeated observation -> recruitment decision
 ```
 
 ## 11. Scrimmage loop
@@ -201,7 +257,7 @@ Scrimmageは以下の検証環境。
 - position conversion
 - return from injury
 - tactic familiarity
-- unknown player observation
+- unknown aspects of own roster players
 
 コスト:
 
@@ -209,7 +265,15 @@ Scrimmageは以下の検証環境。
 - injury risk
 - training time
 
-## 12. AI schools
+Opponent候補:
+
+- local
+- stronger
+- weaker
+- rival
+- travel invitation
+
+## 12. AI schools / world tiers
 
 AI校も簡略化しつつ同じ概念を持つ。
 
@@ -219,6 +283,20 @@ AI校も簡略化しつつ同じ概念を持つ。
 - preferred style
 - tournaments
 - reputation
+
+### Detailed home region
+
+- 32校を基準
+- full roster simulation
+- shared detailed prospect cohort
+- detailed recruiting / development
+
+### Lightweight external regions
+
+- school identityを保持
+- national tournamentに必要な強さ・rosterを簡易更新
+- 全学校・全候補を日次詳細シミュレーションしない
+- 一度顕在化したentityはidentityを維持
 
 プレイヤー校だけが成長する静的世界にしない。
 
@@ -234,25 +312,74 @@ college -> pro / non-pro -> active -> retired -> coach?
 
 目的は高校時代への再接続。
 
-
 ## 14. Scouting loop
 
 定期scoutingは月2回・年間24回を原則保証する。
 
-各scouting opportunityでは:
+### Regular destination selection
 
-- 新規候補探索
-- 大会 / 地域視察
-- 特定候補の再観察
-- 評価レンジの改善
+その時点の:
 
-などを行う。
+- reputation
+- scouting network
+- region
+- tournament schedule
+- prior contacts
+
+等からテキストベースの視察先を提示する。
+
+数値の出現確率はPlayer-facingに表示しない。
+
+### Quality / network split
+
+**Scouting quality**
+- evaluation range accuracy
+- comment accuracy
+- re-observation update quality
+- Potential estimate quality
+
+**Scouting network**
+- accessible destinations
+- region / tournament access
+- candidate information volume
+- external-contact opportunities
+
+### Result size
+
+広域・大会型の通常視察は概ね3〜6枚の候補者カードを返す。
+
+内訳は:
+
+- newly discovered
+- already known / re-observed
+- estimate updated
+
+の混在でよい。
+
+3〜6名全員を新規生成・発見する仕様にはしない。
+
+特定候補の再観察では新規発見0名も許容する。
+
+### Special leads
 
 OB等によるspecial leadは定期枠とは別に0〜6回程度を初期目安とする。
 
+OB紹介は通常destinationの選択肢ではなく突発イベント。
+
+### Recruiting cap
+
 scouting opportunity数と獲得人数は分離する。
 
-獲得上限はRequirements 4.4に従い、通常最大新入生数の半数と実入学者数の半数のうち小さい方を超えない。
+獲得上限は:
+
+```text
+min(
+  floor(normalIncomingClassMax / 2),
+  floor(plannedNormalIncomingCount / 2)
+)
+```
+
+とする。
 
 ## 15. Roster safety loop
 
@@ -261,18 +388,22 @@ scouting opportunity数と獲得人数は分離する。
 ```text
 graduates leave
    ↓
-normal incoming class finalized
+planned normal incoming count already known
+   ↓
+recruited + non-player-selected normal entrants allocated
    ↓
 project next roster size
    ↓
 below roster safety floor?
    ├─ no  -> finalize roster
-   └─ yes -> add non-player-selected general / spontaneous entrants
+   └─ yes -> add non-player-selected safety entrants
               ↓
             finalize roster
 ```
 
 safety fillは通常最大新入生数を超える場合があるが、scouting獲得枠は増やさない。
+
+原則としてdetailed-region prospect cohortの未割当選手から補充する。
 
 目的は弱小校を「人数不足でゲーム不能」にするのではなく、「人数はいるが層が薄い」状態として成立させること。
 
@@ -288,3 +419,22 @@ MVPではOBとの再接続を軽量イベントとして扱う。
 - public milestone
 
 恒常的なOB scout / coachの雇用・配置・育成などのstaff managementはPost-MVPとする。
+
+## 17. Scouting UI data flow
+
+```text
+ScoutingOpportunity
+   ↓
+ScoutReport / observation
+   ↓
+candidate card summary
+   ↓ click
+right-side scrollable detail panel
+   ├─ profile / ability
+   ├─ scouting history
+   └─ read-only observation memo
+```
+
+候補者一覧は発見経路に関係なく統一する。
+
+メモはプレイヤー入力ではなく観察による自動蓄積。

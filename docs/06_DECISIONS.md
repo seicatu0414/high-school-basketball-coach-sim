@@ -1,12 +1,13 @@
-# Decisions
+# Decisions — synchronized with Requirements v0.54
 
-このファイルは「何を決めたか」よりも「なぜそうしたか」を保存する。
+このファイルは「何を決めたか」よりも「なぜそうしたか」を保存する。  
+`02_REQUIREMENTS_v0.54_complete.md` と矛盾する場合はRequirementsを優先する。
 
 ## D-001: Exact Potential is hidden
 
 **Decision**: 正確なPotentialを表示しない。  
 **Reason**: Potential 95のように未来が確定すると、スカウト・育成・期待・失望の余地が消えるため。  
-**Player-facing**: `★★★〜★★★★★`、文章評価など。
+**Player-facing**: 星レンジ、文章評価など。
 
 ## D-002: Measurable facts can be numeric
 
@@ -17,7 +18,8 @@
 ## D-003: Basketball IQ is decomposed
 
 **Decision**: IQを単一能力にしない。  
-**Reason**: 良いパサー、良いヘルプ守備、戦術理解の速さは別能力であり、1数値だと選手個性が消える。
+**Reason**: 良いパサー、良いヘルプ守備、戦術理解の速さは別能力であり、1数値だと選手個性が消える。  
+**Player-facing**: 詳細スカウトUIでは観察結果を`バスケットIQ`という1つの推定summaryに集約してよい。
 
 ## D-004: Decision attributes affect action selection
 
@@ -66,7 +68,7 @@
 
 ## D-013: History is first-class data
 
-**Decision**: 選手履歴・測定・怪我・役割変更・大会結果を保存する。  
+**Decision**: 選手履歴・測定・怪我・役割変更・大会結果・scouting履歴を保存する。  
 **Reason**: North Starである「昔の架空選手を語る」を成立させるため。
 
 ## D-014: 2D before 3D
@@ -79,16 +81,15 @@
 **Decision**: JBA/FIBA系を基準にしつつRuleSetを抽象化する。  
 **Reason**: ルール差分をゲームロジックへ直書きすると拡張しづらいため。
 
-
 ## D-016: Weak teams are shallow, not non-functional
 
 **Decision**: 弱小校でも原則12名程度以上のロスターを持ち、通常状態では健康〜ほぼ健康な選手8名以上を重要な安全基準とする。  
-**Reason**: 人数不足と怪我の組み合わせで再建開始前に試合運営が破綻し、初期離脱を招くことを避けるため。弱さは主に能力・経験・選手層の薄さで表現する。
+**Reason**: 人数不足と怪我の組み合わせで再建開始前に試合運営が破綻することを避けるため。弱さは主に能力・経験・選手層の薄さで表現する。
 
 ## D-017: Only part of the incoming class is player-recruited
 
-**Decision**: scouting / recruitingによる獲得上限は、`floor(通常最大新入生数 / 2)` と `floor(実際の新入生総数 / 2)` の小さい方とする。  
-**Reason**: 不作年でも新入生全員を最適化して選ぶ状態を避け、一般入部の無名選手が後に主力へ成長する余地を構造的に残すため。
+**Decision**: scouting / recruitingによる獲得上限は、`floor(通常最大新入生数 / 2)` と `floor(通常新入生予定数 / 2)` の小さい方とする。  
+**Reason**: 勧誘前に上限を確定可能にしつつ、新入生全員をプレイヤーが最適化して選ぶ状態を避け、一般入部の無名選手が後に主力へ成長する余地を構造的に残すため。
 
 ## D-018: Scouting has a guaranteed cadence but uncertain value
 
@@ -105,7 +106,6 @@
 **Decision**: OB networkは候補発見、scouting情報、練習訪問、指導者候補などの機会を増やす方向へ作用させる。  
 **Reason**: 長期プレイの蓄積を実感させながら、Potentialの不透明性や世代の当たり外れを維持するため。OB人数に比例した無限の恒久強化は行わない。
 
-
 ## D-021: Roster safety fill is non-recruited
 
 **Decision**: 卒業と通常新入生確定後にロスターが学校状態ごとの安全下限を下回る場合、一般入部・自主入部による安全補充を行う。必要なら通常最大新入生数を一時的に超えてよいが、scouting獲得枠は増やさない。  
@@ -115,3 +115,54 @@
 
 **Decision**: MVPではOBのscouting tip・候補紹介・練習訪問等を軽量イベントとして扱い、恒常的なOB scout / coachの雇用・配置・育成はPost-MVPとする。  
 **Reason**: 長期プレイの世代接続をMVPでも体験できるようにしつつ、staff managementの肥大化を避けるため。
+
+## D-023: Ability grades are absolute across ages
+
+**Decision**: `G〜A+`は中3〜高3で共通の絶対能力尺度とする。  
+**Reason**: 年齢相対評価にすると、選手の3年間の成長が同じgrade内へ埋没してしまうため。  
+**Rule**: `G-`は使用しない。
+
+## D-024: Middle-school players must have large growth headroom
+
+**Decision**: 中3候補の現在能力はG〜D帯を中心とし、C以上は明確な強み、C+前後は大当たり時の高水準とする。  
+**Reason**: 「完成した中学生を集めるゲーム」ではなく、高校3年間で成長を実感するゲームにするため。
+
+## D-025: Current ability and Potential are only partially correlated
+
+**Decision**: 現在能力の高さをPotentialのほぼ確定proxyにしない。  
+**Reason**: 早熟型・晩成型・Steal・Bustを成立させ、scouting判断に不確実性を残すため。
+
+## D-026: Scouting quality and scouting network are separate
+
+**Decision**: Qualityは評価精度、Networkはアクセスと情報量を担当する。  
+**Reason**: 「広く見つけられること」と「正しく評価できること」は別能力だから。
+
+## D-027: Prospect cohort exists before discovery
+
+**Decision**: Detailed regionの中3候補はscouting開始前にannual hidden cohortとして生成する。  
+**Reason**: 発見した瞬間に都合よく選手を生成するのではなく、見送った選手・未発見選手・AI校進学者・一般入部を同じ世界の選手として扱うため。
+
+## D-028: Scouting result cards are not all new discoveries
+
+**Decision**: 広域視察の3〜6枚の結果には、新規候補・既知候補・評価更新候補を混在させる。  
+**Reason**: 年24回の視察だけで新規候補が機械的に大量増加するのを防ぎ、再観察を自然にループへ組み込むため。
+
+## D-029: Mental is structured internally and summarized externally
+
+**Decision**: Mentalは内部構造として持ち、v0.54時点では主に`clutch`を持つ。UIでは`メンタル`という集約推定値を表示する。  
+**Reason**: UIを過密化せず、将来Mental配下の内部属性を追加できる拡張性を残すため。
+
+## D-030: Injury resistance is hidden but scout-estimable
+
+**Decision**: 怪我耐性は内部真値を持つが、Player-facingでは`不明`または推定レンジとしてのみ表示する。  
+**Reason**: 1回の観察で正確に分かる性質ではなく、怪我も耐性だけで決まるものではないため。
+
+## D-031: Detailed home region and lightweight external regions
+
+**Decision**: プレイヤー地域の32校はdetailed simulation、全国大会に必要な外部地域はlightweight simulationとする。  
+**Reason**: 全国大会の世界感を維持しながら、全国全校を30年以上詳細シミュレーションするコストを避けるため。
+
+## D-032: Scout memo is an automatic observation log
+
+**Decision**: Candidate detailの`メモ`はユーザー入力ではなく、視察ごとに自動生成されるread-only observation logとする。  
+**Reason**: 「いつ・どこで・何を見て評価が変わったか」という選手との履歴を残し、North Starへ接続するため。
