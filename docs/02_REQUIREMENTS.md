@@ -975,6 +975,8 @@ Portraitは完成画像を大量に個別管理するだけでなく、初期実
 
 同一Playerは中学scouting時、高校在籍時、卒業後のarchiveまで原則として同じvisual identityを維持する。
 
+Portrait assetの具体的なcanvas / anchor / layer互換規約は`docs/07_ART_DIRECTION.md`を参照する。視覚リファレンス画像は補助資料であり、画像内文字よりMarkdown仕様を優先する。
+
 黒人系を含むskin tone / facial featureのvariationを用意し、**最低1種類は東アフリカ / ソマリア周辺を想起させるvisual variation**を含める。
 
 ただし、skin tone・民族的外見・portrait variation自体をHidden Ability / Potential / 身体能力へ直接結びつけない。
