@@ -954,7 +954,32 @@ Hidden PotentialやTrue Abilityを基準に正確な裏ソートをしない。
 
 各選手はscouting候補時代から高校在籍中、卒業後の履歴まで同一人物として識別できる**継続的なvisual identity / portrait**を持つ。
 
-写実的な顔生成は必須ではない。見た目からHidden Potential、怪我耐性、Mental等の真値を確定推測できる設計にはしない。
+プロフィール画像は**Pixel Artを正式な初期アート方針**とする。選手一覧・scouting・詳細・卒業生archiveなど、選手を長時間眺める管理画面ではportraitを積極的に使用する。
+
+Portraitは完成画像を大量に個別管理するだけでなく、初期実装では以下のような**差分パーツ合成方式**を採用可能とする。
+
+- FaceBase
+- Hair
+- FaceFeatures
+- Uniform
+- Accessory
+
+各パーツは同一canvas / 座標規約上で重ね合わせ可能な透明画像として管理する。
+
+初期asset制作の基準として:
+
+- portrait source sizeは**128×128px程度**を第一候補とする
+- 顔・目・口・首・肩等の基準座標を共通化する
+- palette / outline / shading directionを統一する
+- portrait構成IDまたはseedを保存し、同一人物の見た目を長期に再現できるようにする
+
+同一Playerは中学scouting時、高校在籍時、卒業後のarchiveまで原則として同じvisual identityを維持する。
+
+黒人系を含むskin tone / facial featureのvariationを用意し、**最低1種類は東アフリカ / ソマリア周辺を想起させるvisual variation**を含める。
+
+ただし、skin tone・民族的外見・portrait variation自体をHidden Ability / Potential / 身体能力へ直接結びつけない。
+
+見た目からHidden Potential、怪我耐性、Mental等の真値を確定推測できる設計にはしない。
 
 ### 5.16 Scouting UI visual direction
 
@@ -1234,15 +1259,34 @@ Conditionは短期的なperformance fluctuationを表すものであり、長期
 
 ### 7.2 MVP visualization
 
-第一候補:
+試合表現は**2Dのみ**とし、3D試合表現は採用しない。
+
+初版では選手キャラクターspriteを必須とせず、court上の**駒 / marker**で表現する。
+
+各markerは最低限:
+
+- チーム識別
+- 背番号
+- 名字
+- ボール保持状態
+
+を判別できるようにする。
+
+初版の基本構成:
 
 - 2D court
-- player icons / pieces
+- player markers / pieces
+- jersey number + surname
+- ball marker
 - scoreboard
 - text log
-- simple animation
+- simple movement / pass / shot feedback
 
-3DはMVP外。
+試合画面の目的は写実的な映像表現ではなく、**誰がどこにいて、何が起き、監督の指示がどう反映されたかを理解できること**とする。
+
+プロフィール用Pixel Portraitを試合中のspriteへ変換・流用することは要求しない。
+
+将来的に2D Pixel Spriteへ発展させる余地は残すが、3Dへの移行は前提としない。
 
 ### 7.3 Offensive tactics
 
@@ -1365,6 +1409,34 @@ AI校も:
 
 - district / local
 - prefectural
+
+### 9.4 Rare special-background prospect
+
+超低確率イベントとして、通常候補とは異なる背景を持つ**大型素材型prospect**が出現することがある。
+
+初期想定例:
+
+- 海外ルーツを持つ生徒
+- 留学生
+- 転居等によって地域へ現れた無名選手
+- 地域指導者・OB等から紹介される特殊な候補
+
+このイベントでは、黒人系portrait variation、特に東アフリカ / ソマリア周辺を想起させるvisual variationを使用してよい。
+
+イベント候補の初期archetypeとして、以下のような傾向を持つ**raw athletic prospect**を許容する。
+
+- 高身長または高いheight growth ceiling
+- 高いspeed / acceleration / jumping / physical strengthの一部または複数
+- technical skillsは未熟
+- scouting comment上は「身体能力は突出しているが技術は粗い」等の評価が成立する
+
+重要:
+
+- この能力傾向は**イベントarchetype**に属する。
+- 人種・skin tone・民族的外見そのものを能力生成ロジックの入力にしない。
+- 同じportrait系統だから同じ能力傾向になる、という一般ルールを作らない。
+- 出現は超低確率とし、通常の選手生成分布を置き換えない。
+- True State / Potentialは通常候補と同様にFog of Warの対象とする。
 
 ---
 
