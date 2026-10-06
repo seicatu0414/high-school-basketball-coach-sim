@@ -1,6 +1,6 @@
-# Game Systems — synchronized with Requirements v0.54
+# Game Systems — synchronized with Requirements v0.55
 
-`02_REQUIREMENTS_v0.54_complete.md` と矛盾する場合はRequirementsを優先する。
+`02_REQUIREMENTS.md` と矛盾する場合はRequirementsを優先する。
 
 ## 1. Year loop
 
@@ -9,6 +9,7 @@ scoutingを年度冒頭だけの単発フェーズにはしない。
 ```text
 new class enters / new school year
   -> roster setup
+  -> student manager grade-up / new manager intake
   -> training / measurements
   -> scrimmages
   -> official matches / tournaments
@@ -77,6 +78,10 @@ gradeは中学生〜高校3年で共通の絶対尺度。
 ```text
 Potential / growth curve / maturation
         +
+height growth ceiling / body frame
+        +
+weight growth / muscle gain / training
+        +
 training / experience / role
         +
 condition / injury / randomness
@@ -89,6 +94,18 @@ player notices growth
 ```
 
 成長イベントが成長を発生させるのではなく、成長を観測する場合がある。
+
+身長は`heightGrowthCeiling`へ向けてgrowthCurve / maturation state / ageに従って推移する。`remainingHeightGrowth`は固定真値ではなく導出値。
+
+体重はbodyFrame / naturalWeightRange / weightGrowthTendency / muscleGainTendency / physical training / injury等から変化する。
+
+試合時の体重影響はbase abilityを書き換えず、初期値として:
+
+- Speed: `0.95〜1.03`
+- Acceleration: `0.94〜1.03`
+- Contact Strength: `0.90〜1.10`
+
+のeffective modifierを使う。主にcurrentWeightとnaturalWeightRangeの乖離を入力とし、軽量化によるSpeed / Accelerationボーナスは小さく、過剰増量によるペナルティはやや大きくする。
 
 growth spurtの初期目安は1〜3 players / team / year程度。
 
@@ -366,6 +383,15 @@ OB等によるspecial leadは定期枠とは別に0〜6回程度を初期目安�
 
 OB紹介は通常destinationの選択肢ではなく突発イベント。
 
+Special Leadには原則有効期限を持たせる。
+
+- 日程が具体的な試合・大会情報: 約1週間
+- 人物紹介 / 噂: 約2週間
+
+期限切れで失うのは観察機会だけであり、対象prospectをworld / hidden cohortから削除しない。
+
+Dashboardでは残り日数を表示し、期限が近い順に処理候補を確認できるようにする。
+
 ### Recruiting cap
 
 scouting opportunity数と獲得人数は分離する。
@@ -423,18 +449,67 @@ MVPではOBとの再接続を軽量イベントとして扱う。
 ## 17. Scouting UI data flow
 
 ```text
+Scouting Dashboard
+   ├─ regular scouting
+   ├─ deadline-sorted Special Leads
+   └─ candidate status summary
+        ↓
 ScoutingOpportunity
-   ↓
+        ↓
 ScoutReport / observation
-   ↓
-candidate card summary
-   ↓ click
+        ↓
+result context header
+        ↓
+Unified Candidate Pool
+   ├─ shortlist / 重点候補
+   ├─ 要再観察
+   ├─ filter / sort
+   ├─ compare up to 3
+   └─ candidate card
+        ↓ click
 right-side scrollable detail panel
    ├─ profile / ability
    ├─ scouting history
    └─ read-only observation memo
 ```
 
-候補者一覧は発見経路に関係なく統一する。
+候補者一覧は発見経路に関係なく統一し、発見時に自動登録する。「候補リストに追加」という手動登録フローは置かない。
+
+Shortlistや要再観察は整理用stateであり、True State / Potential / recruit oddsへ影響しない。
+
+比較・filter / sortはPlayer-facing情報だけを使い、Hidden True Stateを漏らさない。
+
+result context headerには視察日 / 視察先 / 地域 / 大会・試合種別 / 試合数 / 新規・再観察・評価更新人数を表示できる。
 
 メモはプレイヤー入力ではなく観察による自動蓄積。
+
+## 18. Student manager loop
+
+Student Managerは高校生として年度サイクルに参加する。
+
+```text
+new school year
+  ↓
+existing managers grade up
+  ↓
+grade 3 managers graduate
+  ↓
+new grade 1 manager intake as needed
+  ↓
+season reminders / light events
+```
+
+MVPでは概ね1〜3名を想定し、manager能力による大きなsimulation bonusは持たせない。
+
+主な役割はPlayer-facing reminder / narrator。
+
+- 身体測定結果
+- 体重・筋量変化とSpeed / Acceleration / Contactへの影響
+- injury / return state
+- expiring scouting tasks
+
+等を内部数値ではなく定性的文章へ変換する。
+
+通知spamを避けるため、軽微な変化は毎回通知しない。weight modifierの評価帯が変わる、前回通知から意味のある変化がある等をトリガーにする。
+
+各managerには在学中1〜2件程度の軽い固有イベントを許容するが、staff managementへ拡張しない。
