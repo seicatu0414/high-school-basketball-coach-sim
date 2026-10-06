@@ -38,6 +38,26 @@ Player-facingの能力gradeは以下の絶対尺度を使用する。
 
 通常のscouting対象は`middleSchool / grade=3`。
 
+### Authoritative current physical state
+
+シミュレーションが参照・更新する現在の身体状態を、観測履歴とは別に保持する。
+
+- currentHeight
+- currentWeight
+- maturationState
+
+これらは**authoritative simulation state**であり、身体成長、remainingHeightGrowthの導出、試合時のweight modifier等の入力に使用する。
+
+`measurements[]`はこの現在状態を測定した**Observed / Historical snapshot**であり、測定誤差を含みうる。
+
+したがって、
+
+- growth calculation
+- height growth calculation
+- Speed / Acceleration / Contact modifier calculation
+
+へ、最後に測定された身長・体重をTrue Stateとしてfeed backしない。
+
 ### Hidden state
 
 - technicalAbilities
@@ -64,9 +84,9 @@ Player-facingの能力gradeは以下の絶対尺度を使用する。
 
 Basketball IQやMentalをシミュレーション用の単一万能数値として持たない。
 
-`remainingHeightGrowth`は独立した固定真値として持たず、`heightGrowthCeiling - currentHeight`を基礎にgrowthCurve / maturation state / age等から導出する。
+`remainingHeightGrowth`は独立した固定真値として持たず、authoritativeな`currentHeight`と`heightGrowthCeiling`を基礎にgrowthCurve / maturationState / age等から導出する。
 
-試合時のSpeed / Acceleration / Contactはbase abilityを書き換えず、currentWeightとnaturalWeightRange等から導出するeffective modifierを適用する。
+試合時のSpeed / Acceleration / Contactはbase abilityを書き換えず、authoritativeな`currentWeight`とnaturalWeightRange等から導出するeffective modifierを適用する。
 
 ### Observed / historical
 
@@ -289,11 +309,13 @@ scoutingで直接獲得した人数と、一般入部等の人数を区別でき
 - shooting test
 - dribble test
 
-現在身長は観測事実。
+Measurementに記録される身長・体重は、測定時点のauthoritative current physical stateを観測したsnapshot。
+
+測定値にはmeasurementQuality / noiseClassに応じた誤差が入りうるため、MeasurementをcurrentHeight / currentWeightのauthoritative sourceにはしない。
 
 高校卒業時推定身長はMeasurementそのものではなく、ScoutReport等の推定情報として扱う。
 
-current weightは観測値。bodyFrame / naturalWeightRange / muscleGainTendency等はHidden State。
+bodyFrame / naturalWeightRange / muscleGainTendency等はHidden State。
 
 ### Derived physical modifiers
 
@@ -303,7 +325,9 @@ current weightは観測値。bodyFrame / naturalWeightRange / muscleGainTendency
 - weightAccelerationModifier: 初期範囲 `0.94〜1.03`
 - weightContactModifier: 初期範囲 `0.90〜1.10`
 
-主入力はcurrentWeightとnaturalWeightRangeの乖離。modifier自体はPlayer-facingの真値として表示せず、必要に応じて定性的コメントへ変換する。
+主入力は**authoritative currentWeight**とnaturalWeightRangeの乖離。modifier自体はPlayer-facingの真値として表示せず、必要に応じて定性的コメントへ変換する。
+
+最後のMeasurementに保存された観測体重をmodifier計算へ直接使用しない。
 
 ## 8. Match / Appearance
 
