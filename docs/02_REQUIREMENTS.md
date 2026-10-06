@@ -1118,6 +1118,100 @@ effectiveContact      = basePhysicalStrength * weightContactModifier
 
 プレイヤーが数値の変化から成長を推測できるようにする。
 
+### 6.8 Condition / 調子システム
+
+各選手は、能力値や疲労とは別に**現在の調子（Condition）**を持つ。
+
+Player-facingでは以下の5段階で表示する。
+
+1. ダメダメ
+2. 調子悪い
+3. 普通
+4. 好調
+5. 絶好調
+
+Conditionはbase abilityそのものを書き換えず、**Technical Skillの試合時effective performance**と**training efficiency**へ係数として作用する。
+
+初期バランス値:
+
+| Condition | Technical Skill | Training Efficiency |
+|---|---:|---:|
+| ダメダメ | 0.96 | 0.94 |
+| 調子悪い | 0.98 | 0.97 |
+| 普通 | 1.00 | 1.00 |
+| 好調 | 1.02 | 1.03 |
+| 絶好調 | 1.04 | 1.06 |
+
+Technical Skill係数の対象は、原則として3.2で定義するtechnical abilitiesとする。
+
+例:
+
+- midrange
+- 3P
+- FT
+- ball handling
+- passing
+- finishing
+- post play
+- rebounding
+- perimeter defense
+- interior defense
+
+一方、以下のphysical abilitiesにはCondition係数を直接適用しない。
+
+- speed
+- acceleration
+- jumping
+- physical strength
+- stamina
+
+また、Basketball IQ / decision attributes / Mental / Potentialの真値にもCondition係数を直接掛けない。
+
+概念式:
+
+```text
+effectiveTechnicalPerformance
+  = baseTechnicalAbility
+  × conditionModifier
+  × otherEffectiveModifiers
+```
+
+ConditionによってPlayer-facingのletter gradeそのものを日々書き換えない。UIでは能力評価とは別に、`調子: 好調`等として表示する。
+
+#### 6.8.1 Condition transition
+
+Conditionは毎回完全ランダムに再抽選せず、ある程度の**持続性**を持たせる。
+
+原則として隣接段階への変化を中心とする。
+
+```text
+ダメダメ
+  ↕
+調子悪い
+  ↕
+普通
+  ↕
+好調
+  ↕
+絶好調
+```
+
+複数段階を一度に飛び越える変化は、通常より低確率とする。
+
+変動要因の候補:
+
+- randomness
+- fatigue
+- recent performance
+- injury / recovery
+- training load
+
+ただし、**fatigueとConditionは別状態**として管理する。
+
+例えば「疲労しているがシュートタッチは好調」のような状態を許容する。
+
+Conditionは短期的なperformance fluctuationを表すものであり、長期的な成長、Potential、身体能力そのものの代替にはしない。
+
 ---
 
 ## 7. 試合シミュレーション
@@ -1134,6 +1228,7 @@ effectiveContact      = basePhysicalStrength * weightContactModifier
 - tactical understanding
 - Mental attributes
 - fatigue
+- Condition
 - role / instructions
 - current match situation
 
