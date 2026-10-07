@@ -88,7 +88,19 @@
 ### Match
 
 - coach mode
-- simple 2D visualization
+- full-court 2D visualization
+- JBA / FIBA系RuleSetを基準とするcourt geometry
+- 15 × 12 = 180-zone authoritative position model
+- 10-player coordinated zone movement
+- readable Pick & Roll sequence
+- pawn reaction layer
+  - Screen Hit
+  - Blow-by / Wrong Step
+  - Late Recognition / Late Help
+  - Help Commit
+  - Over-commit
+  - Late Recover
+- rebound -> outlet -> fast break -> sprint-back / transition defense
 - starters / rotation
 - timeout
 - basic individual/team instructions
@@ -97,8 +109,8 @@
 - 2-3 zone
 - 3-2 zone
 - decision abilityとexecution abilityの分離
+- Basketball IQによるAction / target zone / timing判断
 - Mental / fatigue / injuryを含む自律行動
-
 ### Health
 
 - injury risk
