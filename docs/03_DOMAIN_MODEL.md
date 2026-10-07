@@ -341,7 +341,45 @@ bodyFrame / naturalWeightRange / muscleGainTendency等はHidden State。
 - ruleSet
 - result
 - matchEvents / log
+- randomSeed / replaySeed
+- spatialStates / actionStates
 
+### MatchSpatialState
+
+初版のauthoritativeな試合位置モデルは15 × 12 = 180 zonesを基準とする。
+
+- playerId
+- currentZoneId
+- targetZoneId
+- movementIntent
+- assignment
+- currentActionId?
+
+rendering補間用の一時座標は保持可能だが、Basketball IQ / tactical decisionの正本として扱わない。
+
+### MatchReactionEvent
+
+試合上の原因をPlayer-facingに理解可能にする短いreaction event。
+
+- reactionType
+- actorPlayerId
+- sourcePlayerId?
+- sourceActionId?
+- direction?
+- severity: `micro | major | critical`
+- startedAt
+- duration
+
+初期reactionType候補:
+
+- screenHit
+- blowBy / wrongStep
+- lateRecognition
+- helpCommit
+- overCommit
+- lateRecover
+
+Reactionはpresentationへ渡すeventであり、True Abilityやsimulation outcomeを後から書き換えない。
 ### PlayerAppearance
 
 - playerId
