@@ -1276,13 +1276,15 @@ Conditionは短期的なperformance fluctuationを表すものであり、長期
 
 初版の基本構成:
 
-- 2D court
+- JBA / FIBA系RuleSetを基準とする正確なfull-court 2D court
 - player markers / pieces
 - jersey number + surname
 - ball marker
 - scoreboard
+- game clock / shot clock
 - text log
-- simple movement / pass / shot feedback
+- movement / pass / shot feedback
+- screen / late reaction / help / recover等を読み取るためのpawn reaction
 
 試合画面の目的は写実的な映像表現ではなく、**誰がどこにいて、何が起き、監督の指示がどう反映されたかを理解できること**とする。
 
@@ -1290,6 +1292,40 @@ Conditionは短期的なperformance fluctuationを表すものであり、長期
 
 将来的に2D Pixel Spriteへ発展させる余地は残すが、3Dへの移行は前提としない。
 
+### 7.2.1 Match spatial model
+
+初版の詳細試合シミュレーションでは、**full courtを15 × 12 = 180 zonesへ分割するzone-based position model**を初期基準とする。
+
+zoneは主にplayer position / target position / spacing / Help・rotation / screen coverage / transition lane / rebounding・safety positioningの判断単位として使用する。
+
+Basketball IQ / decision attributesは主に**Action選択・target zone選択・反応開始タイミング**へ影響させ、万能な成功率bonusとして扱わない。
+
+Speed / Accelerationは正しいtargetへ移動できる速さ、Technical Skillは到達後のplay executionへ主に影響する。
+
+表示上はzone間を滑らかに補間してよいが、continuous 2D coordinatesのみをauthoritativeな判断状態として使用しない。
+
+### 7.2.2 Coordinated movement / pawn reactions
+
+Action発生時はball handlerだけでなく、原則としてoffense / defenseの10人が役割・assignmentに応じてtarget zoneを更新する。
+
+試合中の重要な判断・ミスはmarkerの短いreactionとして可視化する。
+
+初期core:
+
+- Screen Hit
+- Blow-by / Wrong Step
+- Late Recognition / Late Help
+- Help Commit
+- Over-commit
+- Late Recover
+
+reactionはsimulation resultを説明するpresentationであり、reaction animation自体がTrue Stateを変更しない。
+
+PnRでは少なくとも、screen approach -> screen set -> hit / avoid -> use screen -> roll / pop -> Help / tag -> finish / kick-out -> Recover / rotateの因果をPlayer-facingに追えること。
+
+shot後もrebound -> outlet -> fast break -> sprint-back / transition defenseまで試合flowを継続可能にする。
+
+詳細は `docs/08_MATCH_ENGINE.md` を参照する。
 ### 7.3 Offensive tactics
 
 例:
