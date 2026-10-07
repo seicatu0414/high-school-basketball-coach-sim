@@ -155,14 +155,20 @@ Portraitから以下のTrue Stateを確定推測できる設計にしない。
 - **2D only**
 - **3Dは採用しない**
 - player spriteは初版では不要
+- JBA / FIBA系RuleSetを基準にしたfull-courtを使用する
 - court上ではplayer marker / pieceを使用
 - markerからチーム、背番号、名字を判別可能にする
 - ball possessionを視覚的に判別可能にする
-- scoreboard / match clock / text logを表示可能にする
+- scoreboard / game clock / shot clock / text logを表示可能にする
 - simulation stateとvisualizationを分離する
+- authoritative position modelは15 × 12 = 180 zones
+- zone boundaryは通常UIで常時強調する必要はなく、debug / tuning時に表示可能とする
+- Screen Hit / Late Help / Recover等はmarkerの短いreaction animationで理解可能にする
+- reactionをtext badgeだけに依存しない
 
 Portrait assetを試合用spriteへ流用することは要求しない。
 
+match simulation / zone / reactionの詳細は `docs/08_MATCH_ENGINE.md` を参照する。
 ## 11. Visual reference
 
 ![Portrait Art Direction v1](./assets/portrait-art-direction-v1.webp)
