@@ -135,21 +135,39 @@ Game state
   + instruction
   + fatigue / injury
       ↓
-Action selection
+Perception / recognition
+      ↓
+Candidate Action + candidate target zones
+      ↓
+Action / target zone / timing selection
+      ↓
+Reaction event if needed
+      ↓
+Movement
       ↓
 Execution / outcome
 ```
 
-判断能力と実行能力を分ける。
+判断能力と実行能力を分離する。
+
+初版のauthoritative spatial modelは**15 × 12 = 180-zone full court**を基準とする。
 
 例:
 
-- Shot Selectionが高い -> 良いシュートを選びやすい
+- shot selectionが高い -> 良いshotを選びやすい
+- spacing / off-ball decisionが高い -> 適切なtarget zoneを選びやすい
+- help / rotation decisionが高い -> 必要なzoneへの認識・反応開始が早い
 - 3P abilityが高い -> 選んだ3Pを成功させやすい
+- Speed / Accelerationが高い -> 正しいzoneへ到達しやすい
 - clutch等のMental -> 特定のプレッシャー状況で行動・実行へ影響しうる
+
+同じ「間に合わなかった」でも、判断は正しかったがAcceleration不足 / Late Recognition / Wrong Read / Screen Hit等の原因を分離する。
+
+重要な原因はScreen Hit / Blow-by / Late Help / Help Commit / Over-commit / Late Recover等のreaction eventへ変換し、2D markerの短いreactionとして可視化する。
 
 Basketball IQ / MentalのPlayer-facing summaryをシミュレーションの単一入力値として使わない。
 
+詳細は `docs/08_MATCH_ENGINE.md` を参照する。
 ## 5. Tactical effectiveness
 
 戦術効果は固定相性表だけで決めない。
