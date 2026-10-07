@@ -208,3 +208,36 @@
 **Decision**: Student Managerは強力なstaff systemではなく、身体変化・怪我・期限付きtask等を知らせる軽量なreminder / narratorとする。同時に高校生entityとして高1〜高3を持ち、原則3年間で卒業し、新年度に次世代が入る。  
 **Reason**: UI案内役を世界から切り離された永続人格にせず、高校という世代交代の時間感覚へ組み込むため。  
 **Rule**: MVPでは概ね1〜3名、能力値による大きなsimulation bonusは持たせない。在学中1〜2件程度の軽い固有イベントは許容する。
+
+## D-040: Match positioning uses a 180-zone full court
+
+**Decision**: 初版の詳細試合simulationはfull courtを15 × 12 = 180 zonesへ分割するzone-based authoritative position modelを採用する。  
+**Reason**: 30 / 60 / 120 zonesではPnR、Help、rotation、spacing、transitionの位置差が粗すぎた。一方、continuous 2Dのみを判断状態とする方式より、Basketball IQの「どの位置を選ぶか」を明示的に扱いやすい。  
+**Rule**: renderingはzone間を滑らかに補間してよいが、補間座標をdecisionの正本にしない。
+
+## D-041: Basketball IQ primarily affects action, zone and timing
+
+**Decision**: Basketball IQ / decision attributesは主にAction選択、target zone選択、recognition / reaction timingへ作用させる。  
+**Reason**: IQを万能成功率bonusにするとTechnical Skillとの役割差が消えるため。zone decisionへ反映することで「正しい場所へ行く」「一歩遅れる」「寄りすぎる」等を試合上の行動として表現できる。  
+**Rule**: Speed / Accelerationは到達能力、Technical Skillはexecutionを主に担当する。
+
+## D-042: Ten-player coordinated movement is required
+
+**Decision**: 主要Actionでball handlerだけを移動させず、offense / defenseの10人がrole / assignmentに応じてtarget zoneを更新する。  
+**Reason**: spacing、screen、Help、rotation、transition defenseは周囲の連動がなければバスケットボールとして読めないため。
+
+## D-043: Important match causes are shown through pawn reactions
+
+**Decision**: Screen Hit、Wrong Step、Late Help、Help Commit、Over-commit、Late Recover等の重要な原因を、markerの短いreaction animationとして可視化する。  
+**Reason**: text logや小さな `!` だけでは「なぜ守備が崩れたか」「screenが掛かったか」が伝わりにくいため。  
+**Rule**: Reactionはsimulation resultのpresentationであり、reaction animation自体がTrue Stateや結果を変更しない。すべてのreactionを派手なbadge表示にはしない。
+
+## D-044: PnR must be visually readable as a sequence
+
+**Decision**: Pick & Rollはscreen approach -> screen set -> hit / avoid -> use screen -> roll / pop -> Help / tag -> finish / kick-out -> Recover / rotateの因果をPlayer-facingに追えることを要求する。  
+**Reason**: 内部でPnR判定が成立していても、markerが近くを通っただけに見える表示では監督ゲームとして試合を読む楽しさにつながらないため。
+
+## D-045: Match flow continues through transition
+
+**Decision**: half-court possessionのshotで表示を打ち切らず、rebound -> outlet -> fast break -> sprint-back -> transition defenseまで連続したmatch flowを表現可能にする。  
+**Reason**: バスケットボールの攻守切替と、transition recognition / defensive IQを試合上の判断として成立させるため。
