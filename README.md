@@ -1,45 +1,109 @@
-# High School Basketball Coach Sim
+# 青葉のコート — 高校バスケットボール監督シミュレーション
 
-高校バスケットボール部の監督として、架空選手をスカウトし、育成し、3年間の限られた時間でチームを作るスポーツ・マネジメントシミュレーション。
+架空の高校バスケットボール部を率い、スカウト・勧誘・育成・試合・卒業・世代交代を繰り返す、ローカルで遊べるプロトタイプです。
 
-このプロジェクトの核は、**「無名の架空選手に愛着が湧き、その成長とキャリアを後から語りたくなること」**です。
+**仕様正本はv0.55文書です。** 製品版MVPの全機能を完成させたものではありません。実装差分は [PROTOTYPE_NOTES.md](PROTOTYPE_NOTES.md)、検証結果は [docs/PROTOTYPE_VALIDATION.md](docs/PROTOTYPE_VALIDATION.md) を参照してください。
 
-## AI / 開発者が最初に読む順番
+## すぐ遊ぶ
 
-1. [`AGENTS.md`](./AGENTS.md) — AI向けの作業規約と絶対条件
-2. [`docs/00_INDEX.md`](./docs/00_INDEX.md) — ドキュメント全体の地図と優先順位
-3. [`docs/02_REQUIREMENTS.md`](./docs/02_REQUIREMENTS.md) — 要求仕様の正本
-4. [`docs/06_DECISIONS.md`](./docs/06_DECISIONS.md) — なぜその仕様なのか
-5. 作業対象に応じて `DOMAIN_MODEL` / `GAME_SYSTEMS` / `MVP_SCOPE` を読む
+配布物の **青葉のコート.html（またはplay.html）をEdge / Chromeで開いてください。** サーバー、Node.js、ログイン、インターネット接続は不要です。全コード・CSSを内包します。
 
-## ドキュメント構成
+ローカルファイル保存に制限があるブラウザでは「JSON保存」でセーブしてください。ブラウザを変更・ファイルを移動する前にもJSON保存を推奨します。
 
-```text
-.
-├── README.md
-├── AGENTS.md
-├── CLAUDE.md
-└── docs/
-    ├── 00_INDEX.md
-    ├── 01_PRODUCT.md
-    ├── 02_REQUIREMENTS.md
-    ├── 03_DOMAIN_MODEL.md
-    ├── 04_GAME_SYSTEMS.md
-    ├── 05_MVP_SCOPE.md
-    ├── 06_DECISIONS.md
-    ├── 07_NON_FUNCTIONAL.md
-    ├── 08_OPEN_QUESTIONS.md
-    ├── 09_GLOSSARY.md
-    └── presentation/
-        └── requirements-42-slides.md
+## リポジトリから起動する
+
+開発には **Node.js 22以上** を使用します。外部npmパッケージは不要です。
+
+```powershell
+git clone --branch prototype/playable-coach-loop https://github.com/seicatu0414/high-school-basketball-coach-sim.git
+cd high-school-basketball-coach-sim
+node scripts/serve.mjs
 ```
 
-## Status
+[http://127.0.0.1:5173](http://127.0.0.1:5173) を開きます。Windowsでは `start.bat` のダブルクリックでも起動できます。終了はターミナルでCtrl+C。ポートが使用中なら `node scripts/serve.mjs --port 5175`。
 
-- Requirements: **v0.5**
-- Game engine / UI framework: **未決定**
-- Initial platform: **未決定**
-- Real schools / real players: **使用しない**
-- MVP match visualization: **2Dを第一候補**
+### ビルド・テスト
 
-実装技術が決まるまでは、AIは要求仕様から勝手にフレームワークやサーバー構成を確定しないこと。
+```powershell
+node scripts/build.mjs
+node --test tests/game.test.mjs
+node scripts/soak.mjs 30
+```
+
+- `dist/index.html` と `dist/src/`：静的配信用。
+- `dist/play.html`：ダブルクリックで遊べる単体HTML。
+- `node scripts/serve.mjs --dist`：ビルド結果をローカル配信。
+- npm start / npm run build / npm test / npm run test:soak も利用できます。
+
+ビルドでは全JavaScriptを構文検査し、既知のローカルnamed importをモジュールラッパーへまとめます。汎用バンドラーではありません。外部依存や別のimport形式を導入する際はビルド方式も更新してください。
+
+## 最初の15分
+
+1. **就任**：学校名とseedを入力。2026年4月1日、各学年5名、合計15名で開始。
+2. **チーム**：名前から推定能力・体格・調子・履歴を確認。異なる5名をスタメンに選び保存。
+3. **練習**：メニューと負荷を設定。選手詳細で個別練習も可能。高負荷は成長と疲労・怪我のトレードオフ。
+4. **スカウト**：月2回の視察で中3候補を発見。再観察、重点候補管理、最大3名比較で判断。
+5. **勧誘**：候補詳細から接触し、7日後に再勧誘。最大3回で内諾または辞退。内諾者は翌4月に入部。
+6. **試合**：練習試合で布陣を試す。試合前に戦術を適用し「指示を終えて再開」。
+7. **日付進行**：1日・7日・30日・次年度へ。通常は公式戦当日・3月25日の卒業・4月1日の入部で停止。
+8. **世代交代**：3月25日に3年生が卒業。4月1日に進級し、勧誘と一般入部の新入生が加わる。
+
+**最初にスカウトした中3選手の卒業は2030年3月です。** 2027年入部後、その選手をスタメンに抜擢したり、交代投入したりして出場経験を与えてください。ベンチにいるだけでは試合経験は入りません。
+
+短時間で全体を体験する場合は「公式戦を自動采配」にチェックし「次年度へ」。現在の練習・編成で大会を実施し、翌4月1日まで一括進行します。スカウト・勧誘は代行しません。新年度ごとに布陣と候補を確認して4年間を遊べます。
+
+## 試合操作
+
+| 操作 | 内容 |
+| --- | --- |
+| 再開 / 一時停止 | 観戦の進行・停止。一時停止だけでは戦術を変更できません |
+| 1アクション | シミュレーションを3秒進める。プレーと交代機会の確認用 |
+| タイムアウト | 1試合5回。戦術変更と交代が可能 |
+| 戦術を適用 | 試合前・クォーター間・ハーフタイム・タイムアウト中 |
+| 交代する | ポゼッション境界または休憩中。必要なら1アクションずつ進める |
+| 試合終了まで進める | 同じ計算を高速実行。現在の布陣を維持し、5ファウル時は自動交代 |
+| ゾーン表示 | 15×12＝180ゾーンの補助線を表示 |
+
+4クォーター各10分、同点なら5分延長。得点、FG/3P/FT、REB、AST、STL、TO、ファウル、出場時間を記録。黄系が自校、青系が相手校です。PnRやヘルプ、リバウンドの原因はプレーログにも残ります。
+
+公式戦は夏季・秋季地区大会。夏季地区優勝から県大会、県大会優勝から全国招待大会へ進みます。大会構成は試作用の縮小版です。
+
+## セーブ / ロード
+
+- 操作後と試合の休憩・終了時にブラウザへ自動保存。手動「セーブ」も可能。
+- 「ロード」はこのブラウザの保存データを復元。
+- 「JSON保存」「JSON読込」でファイルとしてバックアップ・移動。試合途中も対象。
+- ローカルファイル、localhost、127.0.0.1、別ポート、別ブラウザは保存場所が異なります。移動はJSONを使用。
+- プライベートモードやデータ削除で保存が消える場合があります。容量不足は画面で通知します。
+- 30年の計算を検証済みですが、30年分は約8.8MBとなりlocalStorage上限を超える場合があります。その場合はJSON保存で継続可能。IndexedDB移行は今後の課題。
+- seedと乱数状態、試合途中の配置・行動まで保存。同じ状態で同じ操作をすると同じ結果。
+- UIにはHidden Stateを公開しません。ローカルJSONや開発者ツールによる解析を防ぐ仕組みはありません。
+
+## 体験用セーブ
+
+配布物の `saves/` を「JSON読込」から開いてください。
+
+- `01-new-recruit-2027.json`：**林 海斗**が入部した2027年4月。個別3P練習とスタメン設定済み。ここから方針を変えて育成できます。
+- `02-graduation-2030.json`：同選手が36試合・310得点を記録して卒業した2030年4月。学校史から成長と出場記録を確認できます。
+
+実際のゲームコマンドから生成したセーブです。再現：`node scripts/create-demo.mjs demo-saves`。
+
+## 実装構成
+
+| ファイル | 責務 |
+| --- | --- |
+| src/config.js | 暫定バランス、RuleSet、練習・戦術定義 |
+| src/random.js | 保存可能な乱数と日付 |
+| src/players.js | 選手生成、観測・推定、成長、怪我、実効能力 |
+| src/engine.js | 日付、スカウト、勧誘、年度更新、大会、操作API |
+| src/match.js | 180ゾーン、意思決定と実行、交代、スタッツ、経験 |
+| src/view.js | Hidden Stateを含まない明示的な表示DTO |
+| src/save.js / controller.js | バージョン付き保存、検証、UIの状態境界 |
+| src/app.js / court.js / portrait.js | UI、補間表示、人物seedに基づく顔 |
+| tests/game.test.mjs | 20件のドメイン・再現性・世代交代テスト |
+
+クラウド、認証、課金、外部画像・フォントは使用しません。配信サーバーは127.0.0.1にのみバインドし、アプリの静的ファイルだけを公開します。
+
+この実装は `docs/v0.55-todays-spec-sync` の `1c9a78e66f6970f958f3c3342d3d5e87f2d15f36` を基点とする `prototype/playable-coach-loop` branchです。PRのbaseも指定仕様branch。mainへ直接commit・mergeしません。
+
+元の仕様一覧は [docs/00_INDEX.md](docs/00_INDEX.md)。

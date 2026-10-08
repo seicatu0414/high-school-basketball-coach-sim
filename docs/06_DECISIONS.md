@@ -241,3 +241,11 @@
 
 **Decision**: half-court possessionのshotで表示を打ち切らず、rebound -> outlet -> fast break -> sprint-back -> transition defenseまで連続したmatch flowを表現可能にする。  
 **Reason**: バスケットボールの攻守切替と、transition recognition / defensive IQを試合上の判断として成立させるため。
+
+---
+
+## P-001: Playable Prototype用の暫定実装（2026-10-09）
+
+ユーザー指定の試作方針に基づき、全体のプレイループを優先してローカルブラウザ実装・地域8校への縮小・段階式試合・簡易大会・JSON保存を採用する。これらはD-001〜D-045や製品版MVP要求を変更するものではなく、試作品に限定する暫定代替である。
+
+実装済み・簡略化・未実装・暫定数式・技術課題は `../PROTOTYPE_NOTES.md` を参照。技術選定や縮小ルールを製品版の確定判断として扱わない。

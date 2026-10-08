@@ -1,0 +1,198 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createGame, command, advanceDays, scout, recruit, userSchool, pendingFixture } from '../src/engine.js';
+import { createMatch, finishMatch, finalizeMatch, stepMatch, resumeMatch, substitute, timeout, setMatchTactics } from '../src/match.js';
+import { gameView, playerView } from '../src/view.js';
+import { encodeSave, decodeSave, validateState } from '../src/save.js';
+import { createController } from '../src/controller.js';
+import { developDay, injure, available, bodyModifiers, effective } from '../src/players.js';
+import { addDays, daysBetween, seedNumber } from '../src/random.js';
+import { CONFIG, SKILLS } from '../src/config.js';
+
+const go = (s,days) => advanceDays(s,days,{autoMatches:true,stopMilestones:false});
+const game = () => createGame('test-coach','テスト高校');
+
+test('fixed seed reproduces world, scouting and match outcomes',()=>{
+  const a=game(),b=game();
+  for(const s of [a,b]){scout(s);go(s,14);command(s,'scrimmage',{opponentId:'s2'});command(s,'matchFinish');}
+  assert.deepEqual(a,b);
+  assert.notDeepEqual(createGame('different').players,a.players);
+});
+test('presented API exposes estimates but never hidden abilities or future truth',()=>{
+  const s=game();scout(s);const view=gameView(s);
+  for(const p of [...view.roster,...view.candidates]) {
+    assert.equal(p.hidden,undefined);assert.equal(p.potential,undefined);assert.equal(p.heightCeiling,undefined);
+    assert.ok(p.report.estimates.three.includes('〜'));
+    assert.equal(p.report.potential.length,2);
+  }
+  const json=JSON.stringify(view);
+  for(const forbidden of ['"hidden"','"growthCurve"','"heightCeiling"','"naturalWeightRange"','"affinities"','"growthSpeed"'])assert.ok(!json.includes(forbidden),forbidden);
+  assert.match(view.roster[0].report.estimates.three,/^(G\+?|[FEDCBA][+-]?)〜/);
+});
+test('training choices cause different growth, fatigue and body outcomes',()=>{
+  const shooting=game(),physical=game(),rest=game();
+  command(shooting,'training',{menu:'three',intensity:'normal'});
+  command(physical,'training',{menu:'physical',intensity:'normal'});
+  command(rest,'training',{menu:'rest',intensity:'normal'});
+  const id=userSchool(shooting).roster[0];
+  const initial=shooting.players[id].hidden.abilities.three;
+  go(shooting,50);go(physical,50);go(rest,50);
+  assert.ok(shooting.players[id].hidden.abilities.three>physical.players[id].hidden.abilities.three+.5);
+  assert.ok(physical.players[id].hidden.abilities.strength>shooting.players[id].hidden.abilities.strength+.5);
+  assert.ok(physical.players[id].weight>shooting.players[id].weight);
+  assert.equal(rest.players[id].hidden.abilities.three,initial);
+  assert.ok(shooting.players[id].hidden.abilities.three>initial);
+});
+test('individual training overrides team focus and condition stays separate',()=>{
+  const s=game(),school=userSchool(s),id=school.roster[0],p=s.players[id];
+  command(s,'training',{menu:'three',intensity:'hard'});command(s,'playerTraining',{id,menu:'rest'});
+  p.fatigue=50;const before=p.hidden.abilities.three;
+  go(s,10);assert.equal(p.hidden.abilities.three,before);assert.equal(p.fatigue,0);
+  const report=structuredClone(p.observations.at(-1));p.condition=4;const good=effective(p,'three');p.condition=0;
+  assert.ok(good>effective(p,'three'));assert.deepEqual(p.observations.at(-1),report);
+});
+test('scouting has two monthly actions and cannot manufacture extra recruits',()=>{
+  const s=game(),school=userSchool(s),cohort=[...s.cohort];
+  const ids=scout(s);assert.equal(ids.length,4);assert.deepEqual(s.cohort,cohort);
+  const observed=s.players[ids[0]].observations.length;
+  scout(s,'local',ids[0]);assert.equal(s.players[ids[0]].observations.length,observed+1);
+  assert.throws(()=>scout(s),/視察枠/);go(s,30);assert.equal(s.scouting.tokens,2);
+  assert.equal(school.recruitCap,Math.min(Math.floor(6/2),Math.floor(school.plannedIncoming/2)));
+  school.commitments=ids.slice(0,school.recruitCap);assert.throws(()=>recruit(s,ids.at(-1)),/満員/);
+});
+test('expired leads preserve candidate identity and do not consume a regular action',()=>{
+  const s=game(),id=s.cohort[0];
+  s.scouting.leads.push({id:'lead-a',playerId:id,source:'OB',date:s.date,expires:addDays(s.date,7),used:false});
+  scout(s,'local',null,'lead-a');assert.equal(s.scouting.tokens,2);assert.equal(s.players[id].recruiting.discovered,true);
+  const hidden=structuredClone(s.players[id].hidden);
+  s.scouting.leads.push({id:'expired',playerId:id,source:'OB',date:s.date,expires:addDays(s.date,-1),used:false});
+  assert.throws(()=>scout(s,'local',null,'expired'),/期限切れ/);assert.deepEqual(s.players[id].hidden,hidden);
+});
+test('recruiting cooldown is enforced and contact decisions persist',()=>{
+  const s=game(),ids=scout(s),id=ids[0];recruit(s,id);
+  assert.equal(s.players[id].recruiting.contacts,1);assert.throws(()=>recruit(s,id),/7日/);
+  go(s,7);recruit(s,id);assert.equal(s.players[id].recruiting.contacts,2);
+  assert.ok(s.players[id].history.some(e=>e.type==='recruiting'));
+});
+test('lineup selection rejects duplicates, injured players and other schools',()=>{
+  const s=game(),t=userSchool(s),ids=t.roster.slice(0,5);
+  assert.throws(()=>command(s,'starters',{ids:[ids[0],ids[0],...ids.slice(2)]}),/異なる5名/);
+  assert.throws(()=>command(s,'starters',{ids:[s.schools[1].roster[0],...ids.slice(1)]}),/異なる5名/);
+  injure(s,s.players[ids[0]]);assert.throws(()=>command(s,'starters',{ids}),/異なる5名/);
+  s.players[ids[0]].injury.phase='restricted';command(s,'restricted',{id:ids[0]});command(s,'starters',{ids});
+  assert.deepEqual(t.starters,ids);
+});
+test('injury progresses through rehab and restricted return before recovery',()=>{
+  const s=game(),school=userSchool(s),p=s.players[school.roster[0]];p.training='rest';injure(s,p);
+  assert.equal(available(p),false);const phases=new Set([p.injury.phase]);
+  for(let i=0;i<100&&p.injury;i++){s.date=addDays(s.date,1);developDay(s,p,school);if(p.injury)phases.add(p.injury.phase);}
+  assert.deepEqual(phases,new Set(['treatment','rehab','restricted']));assert.equal(p.injury,null);assert.equal(available(p),true);
+  assert.ok(p.history.some(h=>h.text==='完全復帰'));
+});
+test('weight modifies effective movement and contact without changing base abilities',()=>{
+  const s=game(),p=s.players[userSchool(s).roster[0]],base=structuredClone(p.hidden.abilities);
+  p.weight=130;const heavy=bodyModifiers(p);p.weight=40;const light=bodyModifiers(p);
+  assert.ok(heavy.speed<light.speed&&heavy.contact>light.contact);
+  assert.ok(heavy.acceleration>=.94&&light.speed<=1.03);assert.deepEqual(p.hidden.abilities,base);
+});
+test('180-zone match coordinates, ten players and PnR stages are authoritative',()=>{
+  const s=game();userSchool(s).tactics.offense='pnr';
+  const m=createMatch(s,'s0','s1');m.possession=0;resumeMatch(m);
+  for(let i=0;i<70&&!m.finished;i++) {
+    stepMatch(s,m);assert.equal(Object.keys(m.spatial).length,10);
+    for(const sp of Object.values(m.spatial))for(const z of [sp.zone,sp.target])assert.ok(Number.isInteger(z)&&z>=0&&z<180);
+  }
+  assert.ok(m.log.some(e=>e.type==='screenApproach'));assert.ok(m.log.some(e=>e.type==='screenSet'||e.type==='screenMiss'));assert.ok(m.log.some(e=>e.type==='roll'));
+  assert.ok(m.reactions.every(r=>r.playerId&&r.duration>0));
+});
+test('playing time sums to five players per team and bench earns no experience',()=>{
+  const s=game(),team=userSchool(s),m=createMatch(s,'s0','s1');
+  const bench=team.roster.find(id=>!m.lineups[0].includes(id));const before=structuredClone(s.players[bench].hidden.abilities);
+  finishMatch(s,m);finalizeMatch(s,m);
+  for(const sid of m.schoolIds) {
+    const seconds=s.schools.find(t=>t.id===sid).roster.reduce((sum,id)=>sum+m.stats[id].seconds,0);
+    assert.equal(seconds,m.elapsed*5);
+  }
+  assert.equal(m.stats[bench].seconds,0);assert.deepEqual(s.players[bench].hidden.abilities,before);
+  assert.ok(m.score[0]>0&&m.score[1]>0);assert.notEqual(m.score[0],m.score[1]);
+  for(let side=0;side<2;side++)assert.equal(m.score[side],s.schools.find(t=>t.id===m.schoolIds[side]).roster.reduce((sum,id)=>sum+m.stats[id].points,0));
+});
+test('substitution and timeout change the live match, with legal intervention checks',()=>{
+  const s=game(),m=createMatch(s,'s0','s1'),out=m.lineups[0][0],incoming=userSchool(s).roster.find(id=>!m.lineups[0].includes(id));
+  substitute(s,m,out,incoming);assert.ok(m.lineups[0].includes(incoming));assert.ok(!m.spatial[out]);
+  setMatchTactics(m,0,'three','zone23');assert.equal(m.tactics[0].offense,'three');
+  resumeMatch(m);stepMatch(s,m);assert.throws(()=>setMatchTactics(m,0,'pnr','man'),/休憩/);
+  assert.throws(()=>substitute(s,m,incoming,out),/境界/);
+  timeout(m);assert.equal(m.timeouts[0],4);assert.ok(m.break);setMatchTactics(m,0,'pnr','zone32');assert.equal(m.tactics[0].defense,'zone32');
+});
+test('different offensive tactics cause different shot selection',()=>{
+  const a=game(),b=game();
+  userSchool(a).tactics.offense='three';userSchool(b).tactics.offense='inside';
+  const ma=createMatch(a,'s0','s1'),mb=createMatch(b,'s0','s1');finishMatch(a,ma);finishMatch(b,mb);
+  const threes=(s,m)=>userSchool(s).roster.reduce((sum,id)=>sum+m.stats[id].tpa,0);
+  assert.ok(threes(a,ma)>threes(b,mb)+5);
+});
+test('a timeout substitution during PnR does not retain a benched action participant',()=>{
+  const s=game();userSchool(s).tactics.offense='pnr';const m=createMatch(s,'s0','s1');m.possession=0;resumeMatch(m);
+  stepMatch(s,m);stepMatch(s,m);assert.equal(m.phase,'screen');
+  const out=m.action.screener,incoming=userSchool(s).roster.find(id=>!m.lineups[0].includes(id));
+  timeout(m);substitute(s,m,out,incoming);assert.ok(!m.spatial[out]);
+  finishMatch(s,m);assert.ok(m.finished);assert.notEqual(m.score[0],m.score[1]);
+});
+test('visible stepping, instant completion and mid-match save/load share one simulation',()=>{
+  const a=game();command(a,'scrimmage',{opponentId:'s3'});command(a,'matchResume');
+  for(let i=0;i<61;i++)command(a,'matchStep');
+  const b=decodeSave(encodeSave(a));
+  command(a,'matchFinish');
+  while(!b.activeMatch.finished){command(b,'matchResume');command(b,'matchStep');}
+  assert.deepEqual(a,b);
+});
+test('save rejects damaged payload, unsupported version and invalid roster before replacing play',()=>{
+  const s=game(),text=encodeSave(s);assert.deepEqual(decodeSave(text),s);
+  assert.throws(()=>decodeSave(text.replace('aoba-coach-save','other')),/このゲーム/);
+  const broken=JSON.parse(text);broken.payload+=' ';assert.throws(()=>decodeSave(JSON.stringify(broken)),/チェックサム/);
+  const invalid=structuredClone(s);invalid.schools[0].roster.push('missing');assert.throws(()=>decodeSave(encodeSave(invalid)),/所属選手/);
+  const future=JSON.parse(text);future.version=999;assert.throws(()=>decodeSave(JSON.stringify(future)),/このゲーム/);
+  const store=new Map(),controller=createController({getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)});
+  controller.start('stable','保存高校');const before=controller.view();assert.throws(()=>controller.load('garbage'));assert.deepEqual(controller.view(),before);
+});
+test('date skipping stops at official fixtures and cannot silently bypass them',()=>{
+  const s=game();advanceDays(s,100);assert.equal(s.date,'2026-06-01');assert.ok(pendingFixture(s));
+  const frozen=s.date;advanceDays(s,30);assert.equal(s.date,frozen);
+  command(s,'scheduledMatch');assert.throws(()=>advanceDays(s,1),/試合を終了/);command(s,'matchFinish');advanceDays(s,1);assert.equal(s.date,'2026-06-02');
+});
+test('four continuous years take a scouted junior through enrollment and graduation',()=>{
+  const s=game(),ids=scout(s);let recruited=null;
+  // Use real recruitment commands and weekly cooldowns, not a synthetic enrollment fixture.
+  for(const id of ids) {
+    for(let n=0;n<3;n++) {
+      recruit(s,id);
+      if(s.players[id].recruiting.status==='内諾'){recruited=id;break;}
+      if(s.players[id].recruiting.status==='辞退')break;
+      go(s,7);
+    }
+    if(recruited)break;
+  }
+  assert.ok(recruited,'At least one of four prospects accepts this fixed seed');
+  const portrait=s.players[recruited].portraitSeed,name=s.players[recruited].name;
+  for(let year=2027;year<=2030;year++) {
+    go(s,daysBetween(s.date,`${year}-04-01`));
+    validateState(s);assert.ok(userSchool(s).roster.length>=CONFIG.rosterFloor);
+    for(const t of s.schools)assert.ok(t.roster.every(id=>s.players[id].grade>=1&&s.players[id].grade<=3));
+    assert.ok(s.tournaments.filter(t=>t.season===year-1&&t.level==='district').every(t=>t.winner));
+    if(year===2027){assert.equal(s.players[recruited].grade,1);assert.equal(s.players[recruited].stage,'highSchool');assert.ok(userSchool(s).roster.includes(recruited));}
+    if(year===2028)assert.equal(s.players[recruited].grade,2);
+    if(year===2029)assert.equal(s.players[recruited].grade,3);
+  }
+  const p=s.players[recruited];assert.equal(p.stage,'alumni');assert.equal(p.graduationYear,2030);
+  assert.equal(p.portraitSeed,portrait);assert.equal(p.name,name);assert.ok(s.alumni.some(a=>a.id===recruited));
+  for(const type of ['scouting','recruiting','enrollment','graduation'])assert.ok(p.history.some(h=>h.type===type),type);
+  assert.ok(p.measurements.length>=35);assert.ok(s.managerHistory.length>=1);
+  assert.deepEqual(decodeSave(encodeSave(s)),s);
+});
+test('calendar handles leap day and milestones without a fourth grade',()=>{
+  assert.equal(addDays('2028-02-28',1),'2028-02-29');assert.equal(addDays('2028-02-29',1),'2028-03-01');
+  const s=game();go(s,daysBetween(s.date,'2027-03-24'));advanceDays(s,30);
+  assert.equal(s.date,'2027-03-25');assert.ok(userSchool(s).roster.every(id=>s.players[id].grade<3));
+  advanceDays(s,30);assert.equal(s.date,'2027-04-01');assert.ok(userSchool(s).roster.every(id=>s.players[id].grade<=3));
+});

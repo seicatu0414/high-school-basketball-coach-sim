@@ -1,0 +1,6 @@
+dist/
+node_modules/
+*.log
+coverage/
+demo-saves/
+.DS_Store
