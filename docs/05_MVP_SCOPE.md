@@ -1,6 +1,6 @@
-# MVP Scope — synchronized with Requirements v0.54
+# MVP Scope — synchronized with Requirements v0.55
 
-`02_REQUIREMENTS_v0.54_complete.md` と矛盾する場合はRequirementsを優先する。
+`02_REQUIREMENTS.md` と矛盾する場合はRequirementsを優先する。
 
 ## MVP — must have
 
@@ -26,10 +26,14 @@
 - hidden technical / physical abilities
 - decision attributes
 - decomposed Basketball IQ
-- Mental structure（v0.54では主にclutch）
+- Mental structure（v0.55では主にclutch）
 - hidden injury resistance
 - hidden Potential / growth curve
+- hidden height growth ceiling
+- body frame / natural weight range
+- weight growth tendency / muscle gain tendency
 - physical growth
+- weight-based effective Speed / Acceleration / Contact modifiers
 - measurement history
 - player history archive
 - G〜A+の年齢非依存absolute grade presentation
@@ -47,7 +51,14 @@
 - 新規候補 / 既知候補 / 評価更新候補の混在
 - candidate discovery / re-observation
 - unified candidate list
+- Scouting Dashboard
+- deadline-sorted Special Lead tasks
+- candidate shortlist / 重点候補 / 要再観察
+- candidate filter / sort
+- up to 3-candidate comparison
+- persistent candidate portrait / visual identity
 - candidate card UI
+- scouting result context header
 - right-side scrollable candidate detail panel
 - detailed skill estimated ranges
 - Basketball IQ summary
@@ -56,6 +67,8 @@
 - scouting history
 - auto-generated read-only observation memo
 - 低頻度の追加scouting lead
+- Special Leadの有効期限（試合情報約1週間 / 人物紹介約2週間）
+- 期限切れでもprospect identityを保持
 - OB紹介を通常視察先から分離
 - planned normal incoming count
 - recruiting cap
@@ -75,7 +88,19 @@
 ### Match
 
 - coach mode
-- simple 2D visualization
+- full-court 2D visualization
+- JBA / FIBA系RuleSetを基準とするcourt geometry
+- 15 × 12 = 180-zone authoritative position model
+- 10-player coordinated zone movement
+- readable Pick & Roll sequence
+- pawn reaction layer
+  - Screen Hit
+  - Blow-by / Wrong Step
+  - Late Recognition / Late Help
+  - Help Commit
+  - Over-commit
+  - Late Recover
+- rebound -> outlet -> fast break -> sprint-back / transition defense
 - starters / rotation
 - timeout
 - basic individual/team instructions
@@ -84,8 +109,8 @@
 - 2-3 zone
 - 3-2 zone
 - decision abilityとexecution abilityの分離
+- Basketball IQによるAction / target zone / timing判断
 - Mental / fatigue / injuryを含む自律行動
-
 ### Health
 
 - injury risk
@@ -107,6 +132,8 @@
 - basic event chains
 - notification throttling
 - 軽量なOB scouting tip / candidate introduction / practice visit
+- Student Managerによる状態変化 / task reminder
+- Student Managerの在学中1〜2件程度の軽い固有イベント
 - eventが直接能力値を不自然に増減させない
 
 ### Other
@@ -114,6 +141,10 @@
 - scrimmages
 - tournaments
 - yearly progression
+- Student Manager（高1〜高3 / 原則3年で卒業 / 新年度に補充）
+- Student Manager在籍は概ね1〜3名
+- Student Managerは強力なstaff能力を持たない
+- StudentManagerHistory
 - history / archive
 - 30+ year save assumption
 - configurable RuleSet

@@ -1,7 +1,7 @@
-# Domain Model — synchronized with Requirements v0.54
+# Domain Model — synchronized with Requirements v0.55
 
 この文書は実装技術に依存しない概念モデル。DBテーブル設計そのものではない。  
-`02_REQUIREMENTS_v0.54_complete.md` と矛盾する場合はRequirementsを優先する。
+`02_REQUIREMENTS.md` と矛盾する場合はRequirementsを優先する。
 
 ## 1. Visibility boundary
 
@@ -34,8 +34,29 @@ Player-facingの能力gradeは以下の絶対尺度を使用する。
 - highSchoolEntryRoute
 - primaryPosition
 - secondaryPositions
+- portraitId / visualIdentityId
 
 通常のscouting対象は`middleSchool / grade=3`。
+
+### Authoritative current physical state
+
+シミュレーションが参照・更新する現在の身体状態を、観測履歴とは別に保持する。
+
+- currentHeight
+- currentWeight
+- maturationState
+
+これらは**authoritative simulation state**であり、身体成長、remainingHeightGrowthの導出、試合時のweight modifier等の入力に使用する。
+
+`measurements[]`はこの現在状態を測定した**Observed / Historical snapshot**であり、測定誤差を含みうる。
+
+したがって、
+
+- growth calculation
+- height growth calculation
+- Speed / Acceleration / Contact modifier calculation
+
+へ、最後に測定された身長・体重をTrue Stateとしてfeed backしない。
 
 ### Hidden state
 
@@ -49,7 +70,11 @@ Player-facingの能力gradeは以下の絶対尺度を使用する。
   - instructionCompliance
 - potential
 - growthCurve
-- remainingPhysicalGrowth
+- heightGrowthCeiling
+- bodyFrame
+- naturalWeightRange
+- weightGrowthTendency
+- muscleGainTendency
 - workEthic
 - mental
   - clutch
@@ -58,6 +83,10 @@ Player-facingの能力gradeは以下の絶対尺度を使用する。
 - rolePositionAdaptability
 
 Basketball IQやMentalをシミュレーション用の単一万能数値として持たない。
+
+`remainingHeightGrowth`は独立した固定真値として持たず、authoritativeな`currentHeight`と`heightGrowthCeiling`を基礎にgrowthCurve / maturationState / age等から導出する。
+
+試合時のSpeed / Acceleration / Contactはbase abilityを書き換えず、authoritativeな`currentWeight`とnaturalWeightRange等から導出するeffective modifierを適用する。
 
 ### Observed / historical
 
@@ -220,6 +249,8 @@ Detailed regionではscouting開始前に十分な候補を生成する。
 - newlyDiscoveredPlayerIds[]
 - reObservedPlayerIds[]
 - updatedReportIds[]
+- expiresAt?
+- expiredAt?
 - consumed
 
 sourceType例:
@@ -228,6 +259,8 @@ sourceType例:
 - alumni
 - localCoach
 - tournamentDiscovery
+
+Special Leadでは`expiresAt`を持たせる。初期ルールは、日程具体型の試合情報は約1週間、人物紹介・噂は約2週間。期限切れでもtarget player自体はworld / ProspectCohortから削除しない。
 
 1 opportunity = 1 recruitではない。
 
@@ -243,9 +276,15 @@ sourceType例:
 - discoverySource
 - interestState
 - observationCount
+- lastObservedAt?
+- candidateManagementState
+  - shortlisted
+  - needsReobservation
 - recruitingStatus
 - recruitmentAttempts[]
 - entryRoute?
+
+発見済み候補はCandidate Poolへ自動登録する。`candidateManagementState`はPlayer-facingな整理状態であり、True State / Potential / recruit oddsへ影響しない。
 
 scoutingで直接獲得した人数と、一般入部等の人数を区別できる構造にする。
 
@@ -270,9 +309,25 @@ scoutingで直接獲得した人数と、一般入部等の人数を区別でき
 - shooting test
 - dribble test
 
-現在身長は観測事実。
+Measurementに記録される身長・体重は、測定時点のauthoritative current physical stateを観測したsnapshot。
+
+測定値にはmeasurementQuality / noiseClassに応じた誤差が入りうるため、MeasurementをcurrentHeight / currentWeightのauthoritative sourceにはしない。
 
 高校卒業時推定身長はMeasurementそのものではなく、ScoutReport等の推定情報として扱う。
+
+bodyFrame / naturalWeightRange / muscleGainTendency等はHidden State。
+
+### Derived physical modifiers
+
+永続base abilityとは別に、試合時に以下のderived modifierを算出する。
+
+- weightSpeedModifier: 初期範囲 `0.95〜1.03`
+- weightAccelerationModifier: 初期範囲 `0.94〜1.03`
+- weightContactModifier: 初期範囲 `0.90〜1.10`
+
+主入力は**authoritative currentWeight**とnaturalWeightRangeの乖離。modifier自体はPlayer-facingの真値として表示せず、必要に応じて定性的コメントへ変換する。
+
+最後のMeasurementに保存された観測体重をmodifier計算へ直接使用しない。
 
 ## 8. Match / Appearance
 
@@ -286,7 +341,45 @@ scoutingで直接獲得した人数と、一般入部等の人数を区別でき
 - ruleSet
 - result
 - matchEvents / log
+- randomSeed / replaySeed
+- spatialStates / actionStates
 
+### MatchSpatialState
+
+初版のauthoritativeな試合位置モデルは15 × 12 = 180 zonesを基準とする。
+
+- playerId
+- currentZoneId
+- targetZoneId
+- movementIntent
+- assignment
+- currentActionId?
+
+rendering補間用の一時座標は保持可能だが、Basketball IQ / tactical decisionの正本として扱わない。
+
+### MatchReactionEvent
+
+試合上の原因をPlayer-facingに理解可能にする短いreaction event。
+
+- reactionType
+- actorPlayerId
+- sourcePlayerId?
+- sourceActionId?
+- direction?
+- severity: `micro | major | critical`
+- startedAt
+- duration
+
+初期reactionType候補:
+
+- screenHit
+- blowBy / wrongStep
+- lateRecognition
+- helpCommit
+- overCommit
+- lateRecover
+
+Reactionはpresentationへ渡すeventであり、True Abilityやsimulation outcomeを後から書き換えない。
 ### PlayerAppearance
 
 - playerId
@@ -393,6 +486,7 @@ RecoveryPhaseはstate machineとして扱う。
 - SeasonHistory
 - AlumniHistory
 - ScoutingHistory
+- StudentManagerHistory
 
 30年以上のセーブを想定し、履歴はappend-only的に扱いやすい構造を優先する。
 
@@ -413,7 +507,30 @@ RecoveryPhaseはstate machineとして扱う。
 - 全候補者を常時詳細生成する必要はない
 - Player-facing世界へ顕在化したentityはidentityを維持
 
-## 15. Suggested implementation boundary
+## 15. StudentManager
+
+StudentManagerはstaff能力ではなく、高校生として年度サイクルに参加する軽量entity。
+
+- managerId
+- name
+- grade
+- entryYear
+- expectedGraduationYear
+- active
+- reminderHistory[]
+- eventHistory[]
+- graduationRecord?
+
+原則:
+
+- 高1 / 高2 / 高3を持ち、3年間で卒業。
+- 新年度に必要に応じて高1マネージャーを追加。
+- MVPでは学校内に概ね1〜3名程度。
+- 個体能力でscouting精度、成長率、怪我診断精度等へ大きな恒久補正を与えない。
+- 在学中1〜2件程度の軽い固有イベントを許容。
+- 身体測定・体重変化・怪我状態・期限付きタスク等をPlayer-facingな文章へ翻訳する。
+
+## 16. Suggested implementation boundary
 
 技術選定前でも以下の分離は維持する。
 

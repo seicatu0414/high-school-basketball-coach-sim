@@ -1,4 +1,4 @@
-# Requirements v0.54
+# Requirements v0.55
 
 > **Authority:** 本ファイルを要求仕様の正本とする。設計・実装・UI案が本書と矛盾する場合は本書を優先する。  
 > **North Star:** 「生成された架空選手について、プレイヤー自身が数年後に物語を語りたくなること」。
@@ -94,7 +94,7 @@
 
 スカウト候補の所属表示は中学校・地域クラブ等とし、入学前候補を高校在籍者として表示しない。
 
-中学1〜2年生を長期追跡する仕組みはv0.54のMVP要求には含めない。
+中学1〜2年生を長期追跡する仕組みはv0.55のMVP要求には含めない。
 
 ### 3.1.1 中学生候補の身長生成
 
@@ -124,6 +124,76 @@
 - 現在184cmだが「今後の大幅な伸びは期待しにくい」と推定される選手
 
 本作でUIに表示する「推定最終身長」は、原則として**高校卒業時点の推定身長**を意味する。
+
+### 3.1.2 Hidden height growth ceiling
+
+各選手は現在身長とは別に、内部パラメータとして**height growth ceiling**を持つ。
+
+これは原則として、**高校卒業時点までに自然な身体成長によって到達し得る個体別の身長上限**を表す。
+
+例:
+
+```text
+currentHeight = 171cm
+heightGrowthCeiling = 184cm
+growthCurve = late
+```
+
+Player-facingには真値を直接表示せず、
+
+```text
+高校卒業時推定身長: 178〜185cm
+```
+
+のようなスカウト推定レンジとして表示する。
+
+原則:
+
+- height growth ceilingはHidden State。
+- 高校卒業時推定身長はObserved / Estimated State。
+- スカウト精度が高いほど推定レンジは狭くなりやすいが、真値は保証しない。
+- 現在身長が高い選手でも残り成長が小さい早熟型が存在する。
+- 現在身長が低い選手でも残り成長が大きい晩成型が存在する。
+- 実際の身長推移はheight growth ceilingだけでなくgrowth curve / maturation state / ageによって決まる。
+
+`remaining height growth`は独立した固定真値ではなく、原則として現在身長・height growth ceiling・成長曲線等から導出する。
+
+### 3.1.3 Hidden weight / body-frame model
+
+体重は身長と異なり、単一の`weight ceiling`では管理しない。
+
+各選手は少なくとも以下をHidden Stateとして持つ。
+
+- **body frame**: 骨格・体格の大きさ
+- **natural weight range**: 自然に収まりやすい体重帯
+- **weight growth tendency**: 身体成熟に伴う体重増加傾向
+- **muscle gain tendency**: フィジカルトレーニングによる筋量増加のしやすさ
+
+例:
+
+```text
+Player A
+height = 180cm
+bodyFrame = small
+naturalWeightRange = 68〜75kg
+
+Player B
+height = 180cm
+bodyFrame = large
+naturalWeightRange = 78〜88kg
+```
+
+体重の実値はphysical maturation / height growth / body frame / natural weight range / weight growth tendency / muscle gain tendency / physical training / inactivity・injury / randomness等から変化する。
+
+現在体重は測定可能な事実なのでPlayer-facingに数値表示してよい。一方、body frameやnatural weight range、muscle gain tendency等のHidden Stateの真値は直接表示しない。
+
+scouting / coaching commentとして、
+
+- 「細身だがまだ身体が大きくなる余地がある」
+- 「骨格がしっかりしている」
+- 「筋量がつきやすそうだ」
+
+等の定性的な推定を表示してよい。
 
 ### 3.2 Hidden technical / physical abilities
 
@@ -261,13 +331,19 @@ MentalもBasketball IQと同様、表示用の集約評価であり、内部の�
 - Potential
 - growth speed
 - growth curve
-- remaining height growth
+- height growth ceiling
+- body frame
+- natural weight range
+- weight growth tendency
+- muscle gain tendency
 - work ethic
 - injury resistance
 - recovery tendency
 - role / position adaptability
 - decision attributes
 - Mental attributes
+
+`remaining height growth`は独立した生成値ではなく、height growth ceiling・current height・growth curve等から導出する。
 
 ### 3.5.1 怪我耐性
 
@@ -499,6 +575,31 @@ OB紹介等は「視察先の一種」ではなく、通常行動とは別に発
 
 初期目安として追加機会は**年間0〜6回程度**とし、通常年の総スカウト機会が概ね**24〜30回前後**に収まるバランスから調整を開始する。
 
+#### 4.8.1 Special Lead expiration
+
+OB、地域指導者、大会・練習試合情報等から得るSpecial Leadには、原則として**有効期限**を持たせる。
+
+目的は、
+
+`情報を得る -> 期限を確認する -> 優先順位を決める -> 期限内に処理する`
+
+という軽いタスク管理をscouting gameplayへ組み込むこと。
+
+初期値:
+
+- 日程が具体的な試合・大会情報: **約1週間**
+  - 例: 「今週末、○○中が練習試合をするらしい」
+- OB・地域指導者等からの人物紹介 / 噂: **約2週間**
+  - 例: 「OBから面白いPGがいると聞いた」
+
+Player-facingでは`残り6日`、`10/18まで`等の形で期限を明示する。
+
+期限切れで失うのは**そのSpecial Leadによって狙って観察できる機会**であり、対象選手そのものはhidden cohort / worldから削除しない。後日、通常scouting、大会、別の情報源、他校進学後等から再発見される可能性を残す。
+
+期限切れを理由に対象選手のTrue StateやPotentialを変化させない。
+
+Special Leadは月2回のregular scoutingとは別枠とする。
+
 ### 4.9 Unified candidate pool
 
 通常スカウト、OB紹介、地域情報、偶然の発見など、**出会い方に関係なく一度認知した中学3年生は同じ候補者一覧へ登録**する。
@@ -547,9 +648,21 @@ OB紹介等は「視察先の一種」ではなく、通常行動とは別に発
 
 以下を明確に分ける。
 
-1. **今回のスカウト結果画面**
-2. **年間の候補者一覧画面**
-3. **候補者詳細パネル**
+1. **Scouting Dashboard**
+2. **今回の視察先選択画面**
+3. **今回のスカウト結果画面**
+4. **年間の候補者一覧画面**
+5. **候補者比較画面**
+6. **候補者詳細パネル**
+
+各画面の主目的を混在させない。
+
+- Dashboard: 現在のscouting状況と期限付きタスクを把握する
+- 視察先選択: 今回どこへ観察へ行くか決める
+- 結果: 今回の観察で何が分かったか確認する
+- 年間候補者一覧: 発見済み候補を継続管理する
+- 比較: 少数候補の違いを横並びで確認する
+- 詳細: 1選手を深く確認する
 
 ### 5.2 Candidate list presentation
 
@@ -563,6 +676,7 @@ OB紹介等は「視察先の一種」ではなく、通常行動とは別に発
 
 優先表示:
 
+- 選手ポートレート
 - 名前
 - 想定ポジション
 - 現在身長
@@ -756,6 +870,151 @@ OB紹介などの突発イベントで出会った選手も、通常候補と同
 - 再観察時の情報更新速度
 - Potential推定の精度
 
+### 5.11 Scouting Dashboard
+
+Scouting画面のランディングページとして**Scouting Dashboard**を持つ。
+
+最低限、以下をPlayer-facingに確認できる。
+
+- 部活の評判
+- Scouting Network
+- Scouting Quality
+- 通常新入生予定数
+- scouting / recruitingによる獲得上限
+- 現在のscouting獲得人数
+- 発見済み候補者数
+- 重点候補数
+- regular scouting opportunityへの導線
+- 有効期限付きSpecial Lead一覧
+- 各Special Leadの残り日数 / 期限
+
+期限付きSpecial Leadは原則として期限が近い順に確認できるようにする。
+
+`通常新入生予定数`は確定した単一値を表示し、`5〜8名`のようなレンジ表示へ置き換えない。
+
+`Scouting Network`はアクセス範囲 / 情報網、`Scouting Quality`は評価精度として表示意味を混同しない。
+
+### 5.12 Candidate Pool / Shortlist
+
+発見済み候補者一覧（Candidate Pool）と、プレイヤーが注目する重点候補（Shortlist）を別概念として扱う。
+
+発見した選手はUnified Candidate Poolへ**自動登録**するため、「候補者一覧に追加」「候補リストに追加」のような手動登録操作は置かない。
+
+Candidate Pool内の選手にはPlayer-facingな管理状態として、
+
+- **重点候補**
+- **要再観察**
+
+を設定できる。
+
+これらは整理・意思決定支援であり、True State / Potential / 獲得成功率 / AI校競争等への隠れボーナスを発生させない。
+
+### 5.13 Candidate comparison
+
+年間候補者一覧から**最大3名まで**選択し、横並びで比較できる。
+
+比較可能情報の例:
+
+- ポートレート / 名前 / 想定ポジション
+- 現在身長 / 高校卒業時推定身長
+- Potential推定
+- detailed skill estimated ranges
+- Basketball IQ / Mental / Injury resistance summary
+- 長所 / 懸念
+- 発見経路
+- 観察回数 / 最終視察日
+- scouting / recruitment state
+
+比較画面でもTrue Stateを公開しない。`総合能力72`等、要求で定義していないSynthetic Overall Scoreを比較用に新設しない。
+
+### 5.14 Candidate list filter / sort
+
+年間候補者一覧は20〜30名以上を扱うためfilter / sortをMVP要件とする。
+
+Filter候補:
+
+- 想定ポジション
+- 発見経路
+- 重点候補 / 要再観察
+- 現在身長帯
+- 高校卒業時推定身長帯
+- Potential推定帯
+
+Sort候補:
+
+- Potential推定
+- 現在身長
+- 高校卒業時推定身長
+- 最終視察日
+- 観察回数
+
+Hidden PotentialやTrue Abilityを基準に正確な裏ソートをしない。
+
+### 5.15 Candidate portrait
+
+各選手はscouting候補時代から高校在籍中、卒業後の履歴まで同一人物として識別できる**継続的なvisual identity / portrait**を持つ。
+
+プロフィール画像は**Pixel Artを正式な初期アート方針**とする。選手一覧・scouting・詳細・卒業生archiveなど、選手を長時間眺める管理画面ではportraitを積極的に使用する。
+
+Portraitは完成画像を大量に個別管理するだけでなく、初期実装では以下のような**差分パーツ合成方式**を採用可能とする。
+
+- FaceBase
+- Hair
+- FaceFeatures
+- Uniform
+- Accessory
+
+各パーツは同一canvas / 座標規約上で重ね合わせ可能な透明画像として管理する。
+
+初期asset制作の基準として:
+
+- portrait source sizeは**128×128px程度**を第一候補とする
+- 顔・目・口・首・肩等の基準座標を共通化する
+- palette / outline / shading directionを統一する
+- portrait構成IDまたはseedを保存し、同一人物の見た目を長期に再現できるようにする
+
+同一Playerは中学scouting時、高校在籍時、卒業後のarchiveまで原則として同じvisual identityを維持する。
+
+Portrait assetの具体的なcanvas / anchor / layer互換規約は`docs/07_ART_DIRECTION.md`を参照する。視覚リファレンス画像は補助資料であり、画像内文字よりMarkdown仕様を優先する。
+
+黒人系を含むskin tone / facial featureのvariationを用意し、**最低1種類は東アフリカ / ソマリア周辺を想起させるvisual variation**を含める。
+
+ただし、skin tone・民族的外見・portrait variation自体をHidden Ability / Potential / 身体能力へ直接結びつけない。
+
+見た目からHidden Potential、怪我耐性、Mental等の真値を確定推測できる設計にはしない。
+
+### 5.16 Scouting UI visual direction
+
+PC / Steam横長画面を前提に、初期UI方向性を以下とする。
+
+- 左側に主要ナビゲーション
+- 上部またはセクションヘッダーは濃色
+- 情報表示領域は明るいパネルを基本
+- Candidate detailは右側パネル
+- 状態は色だけに依存せずテキストラベルも併用
+- 一覧・比較・詳細で用語を統一
+
+特定の色コードや最終ビジュアルまではRequirementsで固定しない。
+
+### 5.17 Scouting result context header
+
+今回のスカウト結果画面上部には、その評価がどの観察から得られたか分かるcontext headerを表示する。
+
+取得可能な範囲で:
+
+- 視察日
+- 視察先
+- 地域
+- 大会名 / 試合種別
+- 今回確認した試合数
+- 新規発見人数
+- 再観察人数
+- 評価更新人数
+
+を表示する。
+
+表示値は実際のsimulation / observation単位と一致させ、Hidden Potentialや候補出現確率等の内部期待値は出さない。
+
 ---
 
 ## 6. 育成
@@ -807,11 +1066,22 @@ OB紹介などの突発イベントで出会った選手も、通常候補と同
 
 ### 6.5 Physical growth
 
-身体成長はhidden curveを持つ。
+身体成長はhidden curve / body modelを持つ。
 
-- height growth
-- weight / muscle development
-- speed / balanceとの相互作用
+**Height**
+- current height
+- height growth ceiling
+- growth curve
+- maturation state
+- age
+
+**Weight / body development**
+- current weight
+- body frame
+- natural weight range
+- weight growth tendency
+- muscle gain tendency
+- physical training
 
 成長スパートはイベントが身長を増やすのではない。内部で起きた身体成長を測定やイベントが**観測する**。
 
@@ -828,7 +1098,36 @@ OB紹介などの突発イベントで出会った選手も、通常候補と同
 - agility低下
 - fatigue増加
 
-### 6.6 Measurement history
+### 6.6 Weight effect on movement / contact
+
+体重はbase abilityそのものを書き換えず、試合時の**effective performance modifier**としてSpeed / Acceleration / Contact Strengthへ影響させる。
+
+初期バランスレンジ:
+
+- **Speed:** `0.95〜1.03`
+- **Acceleration:** `0.94〜1.03`
+- **Contact Strength:** `0.90〜1.10`
+
+係数は主にcurrent weightがその選手のnatural weight rangeからどの程度外れているかを基準に滑らかに決める。
+
+- 軽量化によるSpeed / Accelerationボーナスは小さく抑える。
+- natural weight rangeを大きく超える体重はSpeed / Accelerationへ不利に作用する。
+- 体重増加は原則Contact Strengthへ有利に作用する。
+- `physical strength`は筋力・姿勢維持・接触への基礎能力として維持する。
+- 実際の接触性能はbase physical strengthとcurrent weight由来modifierを組み合わせて算出する。
+- 体重はshooting / passing / decision ability等へ直接補正を掛けない。
+
+例:
+
+```text
+effectiveSpeed        = baseSpeed * weightSpeedModifier
+effectiveAcceleration = baseAcceleration * weightAccelerationModifier
+effectiveContact      = basePhysicalStrength * weightContactModifier
+```
+
+上記係数は初期バランス値であり、プレイテストで調整する。
+
+### 6.7 Measurement history
 
 測定結果を履歴として残す。
 
@@ -846,6 +1145,100 @@ OB紹介などの突発イベントで出会った選手も、通常候補と同
 
 プレイヤーが数値の変化から成長を推測できるようにする。
 
+### 6.8 Condition / 調子システム
+
+各選手は、能力値や疲労とは別に**現在の調子（Condition）**を持つ。
+
+Player-facingでは以下の5段階で表示する。
+
+1. ダメダメ
+2. 調子悪い
+3. 普通
+4. 好調
+5. 絶好調
+
+Conditionはbase abilityそのものを書き換えず、**Technical Skillの試合時effective performance**と**training efficiency**へ係数として作用する。
+
+初期バランス値:
+
+| Condition | Technical Skill | Training Efficiency |
+|---|---:|---:|
+| ダメダメ | 0.96 | 0.94 |
+| 調子悪い | 0.98 | 0.97 |
+| 普通 | 1.00 | 1.00 |
+| 好調 | 1.02 | 1.03 |
+| 絶好調 | 1.04 | 1.06 |
+
+Technical Skill係数の対象は、原則として3.2で定義するtechnical abilitiesとする。
+
+例:
+
+- midrange
+- 3P
+- FT
+- ball handling
+- passing
+- finishing
+- post play
+- rebounding
+- perimeter defense
+- interior defense
+
+一方、以下のphysical abilitiesにはCondition係数を直接適用しない。
+
+- speed
+- acceleration
+- jumping
+- physical strength
+- stamina
+
+また、Basketball IQ / decision attributes / Mental / Potentialの真値にもCondition係数を直接掛けない。
+
+概念式:
+
+```text
+effectiveTechnicalPerformance
+  = baseTechnicalAbility
+  × conditionModifier
+  × otherEffectiveModifiers
+```
+
+ConditionによってPlayer-facingのletter gradeそのものを日々書き換えない。UIでは能力評価とは別に、`調子: 好調`等として表示する。
+
+#### 6.8.1 Condition transition
+
+Conditionは毎回完全ランダムに再抽選せず、ある程度の**持続性**を持たせる。
+
+原則として隣接段階への変化を中心とする。
+
+```text
+ダメダメ
+  ↕
+調子悪い
+  ↕
+普通
+  ↕
+好調
+  ↕
+絶好調
+```
+
+複数段階を一度に飛び越える変化は、通常より低確率とする。
+
+変動要因の候補:
+
+- randomness
+- fatigue
+- recent performance
+- injury / recovery
+- training load
+
+ただし、**fatigueとConditionは別状態**として管理する。
+
+例えば「疲労しているがシュートタッチは好調」のような状態を許容する。
+
+Conditionは短期的なperformance fluctuationを表すものであり、長期的な成長、Potential、身体能力そのものの代替にはしない。
+
 ---
 
 ## 7. 試合シミュレーション
@@ -862,21 +1255,77 @@ OB紹介などの突発イベントで出会った選手も、通常候補と同
 - tactical understanding
 - Mental attributes
 - fatigue
+- Condition
 - role / instructions
 - current match situation
 
 ### 7.2 MVP visualization
 
-第一候補:
+試合表現は**2Dのみ**とし、3D試合表現は採用しない。
 
-- 2D court
-- player icons / pieces
+初版では選手キャラクターspriteを必須とせず、court上の**駒 / marker**で表現する。
+
+各markerは最低限:
+
+- チーム識別
+- 背番号
+- 名字
+- ボール保持状態
+
+を判別できるようにする。
+
+初版の基本構成:
+
+- JBA / FIBA系RuleSetを基準とする正確なfull-court 2D court
+- player markers / pieces
+- jersey number + surname
+- ball marker
 - scoreboard
+- game clock / shot clock
 - text log
-- simple animation
+- movement / pass / shot feedback
+- screen / late reaction / help / recover等を読み取るためのpawn reaction
 
-3DはMVP外。
+試合画面の目的は写実的な映像表現ではなく、**誰がどこにいて、何が起き、監督の指示がどう反映されたかを理解できること**とする。
 
+プロフィール用Pixel Portraitを試合中のspriteへ変換・流用することは要求しない。
+
+将来的に2D Pixel Spriteへ発展させる余地は残すが、3Dへの移行は前提としない。
+
+### 7.2.1 Match spatial model
+
+初版の詳細試合シミュレーションでは、**full courtを15 × 12 = 180 zonesへ分割するzone-based position model**を初期基準とする。
+
+zoneは主にplayer position / target position / spacing / Help・rotation / screen coverage / transition lane / rebounding・safety positioningの判断単位として使用する。
+
+Basketball IQ / decision attributesは主に**Action選択・target zone選択・反応開始タイミング**へ影響させ、万能な成功率bonusとして扱わない。
+
+Speed / Accelerationは正しいtargetへ移動できる速さ、Technical Skillは到達後のplay executionへ主に影響する。
+
+表示上はzone間を滑らかに補間してよいが、continuous 2D coordinatesのみをauthoritativeな判断状態として使用しない。
+
+### 7.2.2 Coordinated movement / pawn reactions
+
+Action発生時はball handlerだけでなく、原則としてoffense / defenseの10人が役割・assignmentに応じてtarget zoneを更新する。
+
+試合中の重要な判断・ミスはmarkerの短いreactionとして可視化する。
+
+初期core:
+
+- Screen Hit
+- Blow-by / Wrong Step
+- Late Recognition / Late Help
+- Help Commit
+- Over-commit
+- Late Recover
+
+reactionはsimulation resultを説明するpresentationであり、reaction animation自体がTrue Stateを変更しない。
+
+PnRでは少なくとも、screen approach -> screen set -> hit / avoid -> use screen -> roll / pop -> Help / tag -> finish / kick-out -> Recover / rotateの因果をPlayer-facingに追えること。
+
+shot後もrebound -> outlet -> fast break -> sprint-back / transition defenseまで試合flowを継続可能にする。
+
+詳細は `docs/08_MATCH_ENGINE.md` を参照する。
 ### 7.3 Offensive tactics
 
 例:
@@ -998,3 +1447,74 @@ AI校も:
 
 - district / local
 - prefectural
+
+### 9.4 Rare special-background prospect
+
+超低確率イベントとして、通常候補とは異なる背景を持つ**大型素材型prospect**が出現することがある。
+
+初期想定例:
+
+- 海外ルーツを持つ生徒
+- 留学生
+- 転居等によって地域へ現れた無名選手
+- 地域指導者・OB等から紹介される特殊な候補
+
+このイベントでは、黒人系portrait variation、特に東アフリカ / ソマリア周辺を想起させるvisual variationを使用してよい。
+
+イベント候補の初期archetypeとして、以下のような傾向を持つ**raw athletic prospect**を許容する。
+
+- 高身長または高いheight growth ceiling
+- 高いspeed / acceleration / jumping / physical strengthの一部または複数
+- technical skillsは未熟
+- scouting comment上は「身体能力は突出しているが技術は粗い」等の評価が成立する
+
+重要:
+
+- この能力傾向は**イベントarchetype**に属する。
+- 人種・skin tone・民族的外見そのものを能力生成ロジックの入力にしない。
+- 同じportrait系統だから同じ能力傾向になる、という一般ルールを作らない。
+- 出現は超低確率とし、通常の選手生成分布を置き換えない。
+- True State / Potentialは通常候補と同様にFog of Warの対象とする。
+
+---
+
+## 10. Student manager
+
+### 10.1 Role
+
+Student Managerは、原則としてゲーム効率を大きく左右するstaff能力ではなく、**リマインド / 情報整理 / 状態変化の翻訳役**とする。
+
+主な通知対象例:
+
+- 身体測定の結果
+- 体重・筋量変化に伴うSpeed / Acceleration / Contactへの影響
+- 怪我・復帰状態
+- 期限付きSpecial Lead等のタスク
+
+内部modifierの数値をそのまま表示するのではなく、
+
+- 「接触には強くなっていますが、動き出しに少し重さがあります」
+- 「体重が落ち、動きは軽くなっていますが、接触では押し込まれやすくなっています」
+
+等の定性的な文章へ翻訳する。
+
+軽微な変化を毎回通知してspamにしない。体重係数の評価帯が変化した場合や、前回通知時から意味のある変化が生じた場合を中心に通知する。
+
+### 10.2 Student lifecycle
+
+マネージャーはシステム上の永続人格ではなく、**高校に在籍する生徒**として扱う。
+
+- 高1 / 高2 / 高3の学年を持つ。
+- 原則3年間で卒業する。
+- 高3マネージャーは年度末に卒業する。
+- 新年度には必要に応じて新しい高1マネージャーが入部する。
+- MVPでは常時概ね1〜3名程度を想定し、マネージャー不在によって必須通知が完全に停止する状態は避ける。
+- 卒業後は最低限の在籍年度・役割履歴を学校史へ残してよい。
+
+### 10.3 Gameplay boundary
+
+Student Managerに複雑な能力値、育成、採用競争を持たせない。
+
+マネージャーの個体差によってscouting精度、選手成長率、怪我診断精度等へ大きな恒久補正を与えない。
+
+在学中に**1〜2件程度の軽い固有イベント**が発生してよいが、主役は選手とチーム運営のままとする。

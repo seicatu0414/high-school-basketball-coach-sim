@@ -1,7 +1,7 @@
-# Decisions — synchronized with Requirements v0.54
+# Decisions — synchronized with Requirements v0.55
 
 このファイルは「何を決めたか」よりも「なぜそうしたか」を保存する。  
-`02_REQUIREMENTS_v0.54_complete.md` と矛盾する場合はRequirementsを優先する。
+`02_REQUIREMENTS.md` と矛盾する場合はRequirementsを優先する。
 
 ## D-001: Exact Potential is hidden
 
@@ -166,3 +166,78 @@
 
 **Decision**: Candidate detailの`メモ`はユーザー入力ではなく、視察ごとに自動生成されるread-only observation logとする。  
 **Reason**: 「いつ・どこで・何を見て評価が変わったか」という選手との履歴を残し、North Starへ接続するため。
+
+## D-033: Discovered prospects enter the Candidate Pool automatically
+
+**Decision**: 一度発見した候補はUnified Candidate Poolへ自動登録し、「候補リストに追加」という手動登録フローを置かない。  
+**Reason**: 発見済み候補の存在管理と、プレイヤーが注目する候補の整理を混同しないため。  
+**Player-facing**: `重点候補` / `要再観察`を整理用stateとして持つ。これらはTrue Stateや獲得率へ補正を与えない。
+
+## D-034: Scouting comparison must preserve Fog of War
+
+**Decision**: 候補比較は最大3名とし、filter / sort / comparisonはPlayer-facingに得られた情報だけを使う。  
+**Reason**: 意思決定を支援しつつ、UIが裏でHidden PotentialやTrue Abilityを正解として漏らすことを防ぐため。  
+**Rule**: 比較専用のSynthetic Overall Scoreを新設しない。
+
+## D-035: Special Leads are expiring tasks
+
+**Decision**: Special Leadには原則として有効期限を持たせる。日程具体型の試合情報は約1週間、人物紹介・噂は約2週間を初期値とする。  
+**Reason**: scoutingへ「情報を得る -> 優先順位を決める -> 期限内に処理する」というタスク管理の快感を加えるため。  
+**Rule**: 期限切れで消えるのは観察機会だけ。対象prospectはworld / hidden cohortに残る。
+
+## D-036: Physical growth uses an individual body model
+
+**Decision**: 身長はHiddenの`heightGrowthCeiling`とgrowth curve / maturationで管理し、体重は単一のweight ceilingではなく`bodyFrame / naturalWeightRange / weightGrowthTendency / muscleGainTendency`で管理する。  
+**Reason**: 「背が伸びる」「細身のまま」「身体が厚くなる」等の異なる身体成長を自然に成立させるため。  
+**Rule**: `remainingHeightGrowth`は独立固定真値ではなく導出値。
+
+## D-037: Weight modifies effective movement and contact, not base ability
+
+**Decision**: current weightはbase Speed / Acceleration / physical strengthを書き換えず、試合時のeffective modifierとして作用させる。初期レンジはSpeed `0.95〜1.03`、Acceleration `0.94〜1.03`、Contact `0.90〜1.10`。  
+**Reason**: 増量に「接触には強くなるが動きが重くなる」というtrade-offを作りつつ、筋力そのものと体重を混同しないため。  
+**Rule**: 主にnaturalWeightRangeからの乖離で係数を決め、軽量化によるSpeed bonusは小さく抑える。shooting / passing / decision abilityへ体重を直接補正しない。
+
+## D-038: Candidate portraits are stable visual identity
+
+**Decision**: 選手はscouting候補時代から高校在籍、卒業後の履歴まで継続識別可能なportrait / visual identityを持つ。  
+**Reason**: 架空選手を名前だけでなく視覚的にも記憶し、North Starである「数年後にその選手の物語を語れる」体験を補強するため。  
+**Rule**: portraitからHidden Potential等の真値を確定推測できる設計にしない。
+
+## D-039: Student Manager is a reminder role with a student lifecycle
+
+**Decision**: Student Managerは強力なstaff systemではなく、身体変化・怪我・期限付きtask等を知らせる軽量なreminder / narratorとする。同時に高校生entityとして高1〜高3を持ち、原則3年間で卒業し、新年度に次世代が入る。  
+**Reason**: UI案内役を世界から切り離された永続人格にせず、高校という世代交代の時間感覚へ組み込むため。  
+**Rule**: MVPでは概ね1〜3名、能力値による大きなsimulation bonusは持たせない。在学中1〜2件程度の軽い固有イベントは許容する。
+
+## D-040: Match positioning uses a 180-zone full court
+
+**Decision**: 初版の詳細試合simulationはfull courtを15 × 12 = 180 zonesへ分割するzone-based authoritative position modelを採用する。  
+**Reason**: 30 / 60 / 120 zonesではPnR、Help、rotation、spacing、transitionの位置差が粗すぎた。一方、continuous 2Dのみを判断状態とする方式より、Basketball IQの「どの位置を選ぶか」を明示的に扱いやすい。  
+**Rule**: renderingはzone間を滑らかに補間してよいが、補間座標をdecisionの正本にしない。
+
+## D-041: Basketball IQ primarily affects action, zone and timing
+
+**Decision**: Basketball IQ / decision attributesは主にAction選択、target zone選択、recognition / reaction timingへ作用させる。  
+**Reason**: IQを万能成功率bonusにするとTechnical Skillとの役割差が消えるため。zone decisionへ反映することで「正しい場所へ行く」「一歩遅れる」「寄りすぎる」等を試合上の行動として表現できる。  
+**Rule**: Speed / Accelerationは到達能力、Technical Skillはexecutionを主に担当する。
+
+## D-042: Ten-player coordinated movement is required
+
+**Decision**: 主要Actionでball handlerだけを移動させず、offense / defenseの10人がrole / assignmentに応じてtarget zoneを更新する。  
+**Reason**: spacing、screen、Help、rotation、transition defenseは周囲の連動がなければバスケットボールとして読めないため。
+
+## D-043: Important match causes are shown through pawn reactions
+
+**Decision**: Screen Hit、Wrong Step、Late Help、Help Commit、Over-commit、Late Recover等の重要な原因を、markerの短いreaction animationとして可視化する。  
+**Reason**: text logや小さな `!` だけでは「なぜ守備が崩れたか」「screenが掛かったか」が伝わりにくいため。  
+**Rule**: Reactionはsimulation resultのpresentationであり、reaction animation自体がTrue Stateや結果を変更しない。すべてのreactionを派手なbadge表示にはしない。
+
+## D-044: PnR must be visually readable as a sequence
+
+**Decision**: Pick & Rollはscreen approach -> screen set -> hit / avoid -> use screen -> roll / pop -> Help / tag -> finish / kick-out -> Recover / rotateの因果をPlayer-facingに追えることを要求する。  
+**Reason**: 内部でPnR判定が成立していても、markerが近くを通っただけに見える表示では監督ゲームとして試合を読む楽しさにつながらないため。
+
+## D-045: Match flow continues through transition
+
+**Decision**: half-court possessionのshotで表示を打ち切らず、rebound -> outlet -> fast break -> sprint-back -> transition defenseまで連続したmatch flowを表現可能にする。  
+**Reason**: バスケットボールの攻守切替と、transition recognition / defensive IQを試合上の判断として成立させるため。
