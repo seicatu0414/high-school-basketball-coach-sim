@@ -1,4 +1,5 @@
 import { createController } from './controller.js';
+import { matchSituation, watchDelay, WATCH_SPEEDS, DEFAULT_WATCH_SPEED } from './match-presentation.js';
 import { SKILLS, TRAINING, OFFENSE, DEFENSE, POSITIONS } from './config.js';
 import { portrait } from './portrait.js';
 import { CourtRenderer } from './court.js';
@@ -8,7 +9,7 @@ const app=document.querySelector('#app'),toastBox=document.querySelector('#toast
 let storage;try{storage=window.localStorage;}catch{storage=null;}
 const controller=createController(storage),court=new CourtRenderer();
 let v=null,page='dashboard',selected=null,detailTab='profile',compare=new Set(),filter='all',sort='observed',historyFilter='',historyYear='all';
-let playing=false,timer=null,speed=450,grid=false,autoMatches=false,toastTimer=null,draftStarters=null,opponent='s1';
+let playing=false,timer=null,speed=DEFAULT_WATCH_SPEED,grid=false,autoMatches=false,toastTimer=null,draftStarters=null,opponent='s1';
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const button=(text,action,attrs='',className='')=>`<button type="button" data-action="${action}" ${attrs} class="${className}">${text}</button>`;
 const badge=(text,kind='')=>`<span class="badge ${kind}">${escape(text)}</span>`;
@@ -30,19 +31,20 @@ function dispatch(type,args={},save=true) {
   try {v=controller.dispatch(type,args);if(save)persist();render();return true;}
   catch(error){stopPlayback();toast(error.message,true);return false;}
 }
-function stopPlayback(){playing=false;clearInterval(timer);timer=null;}
+function stopPlayback(){playing=false;clearTimeout(timer);timer=null;}
 function play() {
   if(!v.match||v.match.finished)return;
   if(playing){stopPlayback();render();return;}
   if(v.match.break)controller.dispatch('matchResume');
   playing=true;v=controller.view();render();
-  timer=setInterval(()=>{
+  const tick=()=>{
     try {
       v=controller.dispatch('matchStep');
       if(v.match.finished||v.match.break){stopPlayback();persist();}
       render();
+      if(playing)timer=setTimeout(tick,watchDelay(v.match,speed));
     }catch(e){stopPlayback();toast(e.message,true);render();}
-  },speed);
+  };timer=setTimeout(tick,speed);
 }
 function title(k){return {dashboard:['Dashboard','監督室'],team:['Team / Player','チーム'],scouting:['Scouting','スカウト'],training:['Training','練習'],match:['Match','試合'],history:['History','学校史']}[k];}
 function renderStart() {
@@ -67,7 +69,7 @@ function render() {
     <div class="notice" role="status"><span>連絡</span>${escape(v.message)}</div>
     <div id="page-content">${({dashboard:dashboard,team:team,scouting:scouting,training:training,match:match,history:history})[page]()}</div>
     <footer>青葉のコート · ローカルプロトタイプ <span>seed: ${escape(v.seed)} · 能力は観察に基づく推定</span></footer></main>${selected?detail():''}</div>`;
-  if(page==='match'&&v.match)court.attach(document.querySelector('#court'),v.match,grid);else court.detach();
+  if(page==='match'&&v.match)court.attach(document.querySelector('#court'),v.match,grid,Math.min(speed,1200));else court.detach();
   if(document.querySelector('main.main'))document.querySelector('main.main').scrollTop=scroll;
   if(document.querySelector('.detail-body'))document.querySelector('.detail-body').scrollTop=detailScroll;
 }
@@ -132,11 +134,17 @@ function match() {
     <section class="panel"><h2>今後の公式戦</h2>${v.fixtures.filter(f=>f.status==='scheduled').length?`<ul class="journal">${v.fixtures.filter(f=>f.status==='scheduled').map(f=>`<li><time>${f.date}</time><span>${f.competition} ${f.round} · vs ${escape(f.opponent)}</span></li>`).join('')}</ul>`:empty('大会進行待ち','地区大会の結果により、県大会・全国招待大会への出場が決まります。')}</section>`;
   const onCourt=m.players.filter(p=>m.lineups[0].includes(p.id)),bench=m.players.filter(p=>p.schoolId===v.school.id&&!m.lineups[0].includes(p.id));
   const period=m.quarter>4?`OT${m.quarter-4}`:`Q${m.quarter}`;
+  const situation=matchSituation(m);
   const time=`${Math.floor(m.secondsLeft/60)}:${String(m.secondsLeft%60).padStart(2,'0')}`;
   return `<section class="match-panel"><div class="scoreboard"><div class="team-score"><span class="home-dot"></span><strong>${escape(m.schools[0].name)}</strong><b>${m.score[0]}</b></div><div class="clock"><span>${m.finished?'FINAL':period}</span><strong>${m.finished?'試合終了':time}</strong><small>${escape(m.competition)}</small></div><div class="team-score away"><b>${m.score[1]}</b><strong>${escape(m.schools[1].name)}</strong><span class="away-dot"></span></div></div>
-    <div class="court-wrap"><canvas id="court" aria-label="10選手の2Dコート表示。詳細はプレーログを参照。"></canvas><div class="court-status">${badge(m.finished?'試合終了':m.break?m.breakReason:playing?'LIVE':'観戦を一時停止','warm')}<span>SHOT CLOCK <strong>${m.shotClock}</strong></span></div></div>
     <div class="match-controls">${button(m.finished?'終了':playing?'一時停止':m.break?'指示を終えて再開':'観戦を再開','play',m.finished?'disabled':'','primary')}${button('1アクション','step',m.finished?'disabled':'')}${button(`タイムアウト (${m.timeouts[0]})`,'timeout',m.finished||m.break||!m.timeouts[0]?'disabled':'')}${button('試合終了まで進める','finish',m.finished?'disabled':'')}
-    <label>表示速度<select data-change="speed">${options({'900':'ゆっくり','450':'標準','120':'高速','35':'超高速'},String(speed))}</select></label><label class="check"><input type="checkbox" data-change="grid" ${grid?'checked':''}>ゾーン表示</label></div></section>
+    <label>表示速度<select data-change="speed">${options(WATCH_SPEEDS,String(speed))}</select></label><label class="check"><input type="checkbox" data-change="grid" ${grid?'checked':''}>ゾーン表示</label></div>
+    <div class="attack-guide"><strong>自校（黄） ${situation.ownRight?'右のゴールへ →':'← 左のゴールへ'}</strong><span>相手（青） ${situation.ownRight?'← 左へ攻撃':'右へ攻撃 →'}</span></div>
+    <div class="live-situation"><strong>${escape(situation.possession)}</strong><span>${escape(situation.status)} · ボール：${escape(situation.holder)}</span></div>
+    <div class="play-announcement ${situation.result?.type||''}" role="status" aria-live="polite"><small>${escape(situation.resultTeam||'現在のプレー')}</small><strong>${escape(situation.headline)}</strong><p>${escape(situation.detail)}</p></div>
+    <div class="court-wrap"><canvas id="court" aria-label="10選手の2Dコート表示。白い輪がボール保持者、選手の下のバーが体力目安。"></canvas><div class="court-status">${badge(m.finished?'試合終了':m.break?m.breakReason:playing?'LIVE':'観戦を一時停止','warm')}<span>SHOT CLOCK <strong>${m.shotClock}</strong></span></div></div>
+</section>
+    <section class="court-energy"><div class="section-head"><h2>出場中の5人 · 自校</h2><small>体力目安＝100−疲労 ／ 40以下は交代を検討</small></div><div class="energy-lineup">${onCourt.map(p=>`<div class="energy-player ${p.fatigue>=60?'tired':''}"><strong>#${p.number} ${escape(p.name)}</strong><span>${p.position} · ${p.fatigue>=80?'消耗大':p.fatigue>=60?'疲労注意':'出場中'}</span><meter min="0" max="100" value="${100-p.fatigue}" aria-label="${escape(p.name)}の体力目安"></meter><b>体力 ${100-p.fatigue} / 100</b><small>個人ファウル ${p.stats.fouls} / 5 ${p.stats.fouls>=4?'・退場注意':''}</small></div>`).join('')}</div></section>
     ${m.finished?`<section class="result-banner"><h2>${m.score[0]>m.score[1]?'勝利。今日の経験を、次へ。':'敗戦。この試合から、何を育てるか。'}</h2><p>出場時間・スタッツ・実戦経験を記録しました。</p>${button('監督室へ戻る','closeMatch','','primary')}</section>`:''}
     <div class="two-col match-bottom"><section class="panel"><div class="section-head"><h2>ベンチからの指示</h2>${badge(m.break?'戦術変更可能':'変更はタイムアウト中')}</div>${tacticEditor(true)}
     <h3 class="subheading">選手交代</h3><p class="muted">観戦を止め、得点・ターンオーバー等のポゼッション境界か休憩中に交代できます。</p><div class="sub-editor"><label>OUT<select id="sub-out" ${m.canSubstitute?'':'disabled'}>${options(Object.fromEntries(onCourt.map(p=>[p.id,`${p.name} · 疲労${p.fatigue}`])),onCourt[0]?.id)}</select></label><label>IN<select id="sub-in" ${m.canSubstitute?'':'disabled'}>${options(Object.fromEntries(bench.filter(p=>p.available&&p.stats.fouls<5).map(p=>[p.id,`${p.name} · 疲労${p.fatigue}`])),bench.find(p=>p.available&&p.stats.fouls<5)?.id)}</select></label>${button('交代する','substitute',m.canSubstitute?'':'disabled')}</div><small>高速終了は現在の布陣で進行。クォーター間で変更して若手に出場機会を。</small></section>

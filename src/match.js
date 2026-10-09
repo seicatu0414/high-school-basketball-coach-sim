@@ -23,8 +23,8 @@ export function usableLineup(s,school) {
   for(const id of autoLineup(s,school))if(!selected.includes(id))selected.push(id);
   return selected.slice(0,5);
 }
-function log(m,text,actorId=null,type='play') {
-  m.log.push({elapsed:m.elapsed,quarter:m.quarter,text,actorId,type});
+function log(m,text,actorId=null,type='play',details={}) {
+  m.log.push({elapsed:m.elapsed,quarter:m.quarter,text,actorId,type,...details});
   if(m.log.length>160)m.log.shift();
 }
 const attacksRight = (m,side) => (side===0) !== (m.quarter>=3);
@@ -200,20 +200,20 @@ function shoot(s,m) {
     m.stats[defender].fouls++;m.teamFouls[1-side]++;
     if(made){addBasket(m,id,three?3:2);m.stats[id].fga++;if(three)m.stats[id].tpa++;}
     const attempts=made?1:three?3:2;
-    let converted=0;
-    for(let i=0;i<attempts;i++)if(random(s)<clamp(.42+skill(s,id,'freeThrow')*.005,.4,.94))converted++;
+    let converted=0;const freeThrows=[];
+    for(let i=0;i<attempts;i++){const hit=random(s)<clamp(.42+skill(s,id,'freeThrow')*.005,.4,.94);freeThrows.push(hit);if(hit)converted++;}
     m.stats[id].fta+=attempts;m.stats[id].ftm+=converted;m.stats[id].points+=converted;m.score[side]+=converted;
-    log(m,`${s.players[defender].name}のファウル。${s.players[id].name}がFT ${converted}/${attempts}${made?'（バスケットカウント）':''}。`,id,'freeThrow');
+    log(m,`${s.players[defender].name}のシュートファウル。${s.players[id].name}の${three?'3P':'2P'}は${made?'成功・得点を認める':'不成功'}。フリースロー${attempts}本：${freeThrows.map((hit,i)=>`${i+1}本目${hit?'成功':'失敗'}`).join('、')}。`,id,'freeThrow',{side,shotPoints:three?3:2,made,freeThrows,points:(made?(three?3:2):0)+converted,defenderId:defender});
     if(m.stats[defender].fouls>=5)replaceFouledOut(s,m,defender);
     switchPossession(m);return;
   }
   m.stats[id].fga++;if(three)m.stats[id].tpa++;
   if(made) {
     addBasket(m,id,three?3:2);
-    log(m,`${s.players[id].name}、${three?'3ポイント':'シュート'}成功！`,id,'basket');
+    log(m,`${s.players[id].name}、${three?'3P':'2P'}成功！ +${three?3:2}点`,id,'basket',{side,shotPoints:three?3:2,made:true,points:three?3:2});
     switchPossession(m);
   } else {
-    log(m,`${s.players[id].name}の${three?'3P':'シュート'}は外れる。リバウンドへ。`,id,'miss');
+    log(m,`${s.players[id].name}の${three?'3P':'2P'}は失敗。リバウンド争いへ。`,id,'miss',{side,shotPoints:three?3:2,made:false,points:0});
     for(const pid of m.lineups.flat()) {
       const judgement=decision(s,pid,'offBall');
       setTarget(m,pid,attackZone(m,side,13,clamp(5+(random(s)<judgement/100?integer(s,-1,1):integer(s,-4,4)),0,11)),'ボックスアウト');

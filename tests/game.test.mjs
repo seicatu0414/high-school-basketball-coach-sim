@@ -5,12 +5,38 @@ import { createMatch, finishMatch, finalizeMatch, stepMatch, resumeMatch, substi
 import { gameView, playerView } from '../src/view.js';
 import { encodeSave, decodeSave, validateState } from '../src/save.js';
 import { createController } from '../src/controller.js';
+import { matchSituation, watchDelay, DEFAULT_WATCH_SPEED } from '../src/match-presentation.js';
 import { rankPositions, createPlayer, developDay, injure, available, bodyModifiers, effective } from '../src/players.js';
 import { addDays, daysBetween, seedNumber } from '../src/random.js';
 import { CONFIG, SKILLS, POSITION_PROFILES } from '../src/config.js';
 
 const go = (s,days) => advanceDays(s,days,{autoMatches:true,stopMilestones:false});
 const game = () => createGame('test-coach','テスト高校');
+
+test('shot announcements match score changes and free throw outcomes',()=>{
+  const seen=new Set();
+  for(let n=0;n<8;n++) {
+    const s=createGame(`announcements-${n}`);command(s,'scrimmage',{opponentId:'s1'});
+    const m=s.activeMatch;
+    while(!m.finished) {
+      resumeMatch(m);const before=[...m.score];stepMatch(s,m);
+      for(const e of m.log.filter(e=>e.elapsed===m.elapsed&&['basket','miss','freeThrow'].includes(e.type))) {
+        seen.add(e.type);seen.add(`shot${e.shotPoints}`);
+        assert.equal(m.score[e.side]-before[e.side],e.points);
+        if(e.type==='freeThrow') {
+          assert.equal(e.points,(e.made?e.shotPoints:0)+e.freeThrows.filter(Boolean).length);
+          assert.equal(e.freeThrows.length,e.made?1:e.shotPoints);
+          assert.match(e.text,/1本目(成功|失敗)/);
+        }
+        const view=gameView(s).match,presentation=matchSituation(view);
+        assert.equal(presentation.result.type,e.type);
+        assert.ok(watchDelay(view,DEFAULT_WATCH_SPEED)>=3200);
+        assert.equal(watchDelay(view,120),120);
+      }
+    }
+  }
+  for(const k of ['basket','miss','freeThrow','shot2','shot3'])assert.ok(seen.has(k));
+});
 
 test('true potential clusters near 2.4 stars and high ceilings are rare',()=>{
   const s={rng:seedNumber('potential-population'),nextId:1,date:'2026-04-01'};

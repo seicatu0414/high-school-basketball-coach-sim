@@ -26,6 +26,7 @@ export function matchView(s) {
   const m=s.activeMatch;if(!m)return null;
   return {
     id:m.id,competition:m.competition,date:m.date,quarter:m.quarter,elapsed:m.elapsed,
+    userSide:m.schoolIds.indexOf(s.userSchoolId),attacksRight:[m.quarter<3,m.quarter>=3],
     secondsLeft:m.periodEnd-m.elapsed,shotClock:m.shotClock,score:[...m.score],possession:m.possession,
     phase:m.phase,ball:m.ball,break:m.break,breakReason:m.breakReason,finished:m.finished,
     timeouts:[...m.timeouts],tactics:copy(m.tactics),lineups:copy(m.lineups),

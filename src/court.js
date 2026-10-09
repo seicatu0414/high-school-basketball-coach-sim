@@ -1,11 +1,11 @@
 import { CONFIG } from './config.js';
-const reactionNames={screenHit:'Screen Hit',wrongStep:'Wrong Step',lateHelp:'Late Help',helpCommit:'Help',overCommit:'Over-commit',lateRecover:'Recover',rebound:'Rebound',spacing:'Spacing'};
+const reactionNames={screenHit:'接触',wrongStep:'逆を突かれた',lateHelp:'ヘルプ遅れ',helpCommit:'ヘルプ',overCommit:'寄りすぎ',lateRecover:'戻り遅れ',rebound:'リバウンド',spacing:'位置調整'};
 export class CourtRenderer {
   constructor(){this.canvas=null;this.match=null;this.previous={};this.targets={};this.changed=0;this.frame=0;this.grid=false;}
-  attach(canvas,match,grid=false) {
+  attach(canvas,match,grid=false,duration=1200) {
     this.canvas=canvas;this.grid=grid;
     const now=performance.now();
-    const progress=Math.min(1,(now-this.changed)/450);
+    const progress=Math.min(1,(now-this.changed)/(this.duration||1200));this.duration=duration;
     if(this.match?.elapsed!==match.elapsed||this.match?.id!==match.id||JSON.stringify(this.match.lineups)!==JSON.stringify(match.lineups)) {
       const previous={};
       for(const p of match.players.filter(p=>p.spatial)) {
@@ -47,7 +47,7 @@ export class CourtRenderer {
       for(let y=1;y<CONFIG.court.rows;y++)line(0,y*15/12,28,y*15/12);
     }
     ctx.fillStyle='#ffffff45';ctx.font='bold 1px sans-serif';ctx.textAlign='center';ctx.fillText('AOBA',14,7.85);
-    const progress=Math.min(1,(performance.now()-this.changed)/450),ease=1-(1-progress)**2,positions={};
+    const progress=Math.min(1,(performance.now()-this.changed)/this.duration),ease=1-(1-progress)**2,positions={};
     for(const p of this.match.players.filter(p=>p.spatial)) {
       const a=this.previous[p.id]||this.targets[p.id],b=this.targets[p.id]||a;
       if(!a)continue;
@@ -57,19 +57,21 @@ export class CourtRenderer {
       if(reaction?.type==='screenHit')x+=Math.sin(progress*Math.PI*3)*.16;
       positions[p.id]={x,y};
       ctx.save();ctx.translate(x,y);
+      if(p.id===this.match.ball&&!['outlet','rebound'].includes(this.match.phase)){ctx.strokeStyle='#fff';ctx.lineWidth=.13;ctx.beginPath();ctx.arc(0,0,.59,0,Math.PI*2);ctx.stroke();}
       const home=p.schoolId===this.match.schools[0].id;
       if(reaction?.type==='screenHit')ctx.scale(1+Math.sin(progress*Math.PI)*.15,1-Math.sin(progress*Math.PI)*.18);
       ctx.shadowColor='#0005';ctx.shadowBlur=2;ctx.fillStyle=home?'#f0b650':'#244f70';ctx.strokeStyle=home?'#714a1d':'#d7e9ec';ctx.lineWidth=.065;
       ctx.beginPath();ctx.arc(0,0,.41,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.shadowBlur=0;
       ctx.fillStyle=home?'#263a36':'#fff';ctx.font='bold .35px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(p.number),0,0);
       ctx.font='bold .29px sans-serif';ctx.strokeStyle='#f7ead5';ctx.lineWidth=.07;ctx.strokeText(p.name.split(' ')[0],0,.68);ctx.fillStyle='#173a42';ctx.fillText(p.name.split(' ')[0],0,.68);
+      ctx.fillStyle='#263a36';ctx.fillRect(-.48,.91,.96,.13);ctx.fillStyle=p.fatigue>=60?'#c5392f':'#207c5c';ctx.fillRect(-.48,.91,.96*(1-p.fatigue/100),.13);
       if(reaction&&reaction.type!=='spacing') {
         ctx.font='bold .25px sans-serif';const label=reactionNames[reaction.type]||reaction.type;
         ctx.fillStyle='#143d43';ctx.fillRect(-1,-1.05,2,.38);ctx.fillStyle='#fff';ctx.fillText(label,0,-.85);
       }
       ctx.restore();
     }
-    const ball=positions[this.match.ball];
+    const ball=this.match.phase==='outlet'?null:this.match.phase==='rebound'?{x:this.match.attacksRight[this.match.possession]?26:1,y:7.5}:positions[this.match.ball];
     if(ball){ctx.fillStyle='#e86d2b';ctx.strokeStyle='#7e371a';ctx.lineWidth=.045;ctx.beginPath();ctx.arc(ball.x+.49,ball.y+.20,.17,0,Math.PI*2);ctx.fill();ctx.stroke();}
     ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#143c41';ctx.font='11px sans-serif';ctx.textAlign='left';ctx.fillText('28 × 15 m  ·  15 × 12 zones',12,height-8);
     this.frame=requestAnimationFrame(()=>this.draw());
