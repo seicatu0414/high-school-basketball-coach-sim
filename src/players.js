@@ -1,5 +1,5 @@
 import { CONFIG, SKILLS, PHYSICAL, DECISIONS, GRADES, TRAINING, CONDITION_TECH, CONDITION_TRAIN, POSITIONS } from './config.js';
-import { random, integer, pick, bell, clamp, academicYear } from './random.js';
+import { random, integer, pick, weighted, bell, clamp, academicYear } from './random.js';
 
 const surnames = '青木 石川 上田 遠藤 大野 加藤 木村 小林 佐藤 高橋 田中 中村 西村 橋本 藤井 松本 三浦 森 山崎 吉田 渡辺 岡本 清水 福田 坂本 池田 林 前田 井上 安藤'.split(' ');
 const names = '蓮 悠真 湊 蒼 空 陽太 颯太 大翔 樹 陸 翔 真央 晴人 悠斗 光 琉生 奏太 海斗 律 伊織 智也 晃 直樹 拓海 歩 直人 智輝 隼人 大地 仁'.split(' ');
@@ -13,7 +13,8 @@ export function createPlayer(s, { grade=3, stage='middleSchool', schoolId=null, 
   const id = `p${s.nextId++}`;
   const bucket = random(s);
   const height = bucket < .04 ? 140 + 19 * Math.sqrt(random(s)) : bucket < .89 ? 160 + 20 * bell(s) : bucket < .98 ? 181 + 9 * Math.pow(random(s),1.8) : 191 + 9 * Math.pow(random(s),2.5);
-  const position = height < 167 ? 'PG' : height < 173 ? pick(s,['PG','SG']) : height < 179 ? pick(s,['SG','SF']) : height < 185 ? 'PF' : 'C';
+  const weights=CONFIG.positionBands.find(b=>height<b.below).weights;
+  const position=weighted(s,POSITIONS.filter((_,i)=>weights[i]>0),pos=>weights[POSITIONS.indexOf(pos)]);
   const high = stage === 'highSchool' ? grade * 7 : 0;
   const abilities = Object.fromEntries(Object.keys(SKILLS).map(k => [k, clamp(8 + bell(s)*36 + high + (random(s)<.09?14:0),3,78)]));
   const specialty = pick(s,Object.keys(SKILLS)); abilities[specialty] += integer(s,5,12);

@@ -5,6 +5,15 @@ export const CONFIG = Object.freeze({
   dailyGrowth: 0.022, focusGrowth: 3.6, experienceGrowth: 0.016,
   injuryBaseRisk: 0.00009, scoutActionsPerMonth: 2,
   potential: { modeStars: 2.4, spreadStars: 0.35, minStars: 0.5, maxStars: 5, unitsPerStar: 20 },
+  // Local school roles overlap in size; a center need not be 185 cm tall.
+  positionBands: [
+    { below:160, weights:[8,1,0,0,0] },
+    { below:167, weights:[5,3,1,0,0] },
+    { below:171, weights:[1,4,4,2,1] },
+    { below:175, weights:[0,1,3,4,2] },
+    { below:181, weights:[0,0,1,3,4] },
+    { below:201, weights:[0,0,0,1,5] },
+  ],
   quarterSeconds: 600, overtimeSeconds: 300, quarters: 4, shotClock: 24,
   court: { length: 28, width: 15, columns: 15, rows: 12 },
   match: { stepSeconds: 3, baseTurnover: 0.07, shotBase: 0.29,

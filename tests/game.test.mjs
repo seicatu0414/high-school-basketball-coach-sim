@@ -25,6 +25,19 @@ test('true potential clusters near 2.4 stars and high ceilings are rare',()=>{
   assert.ok(high>20&&high<200,'4+ stars remain possible but below 2%');
 });
 
+test('initial teams and scout cohorts include wings and bigs across seeds',()=>{
+  const counts=()=>({PG:0,SG:0,SF:0,PF:0,C:0});const teams=counts(),prospects=counts();
+  for(let seed=0;seed<40;seed++) {
+    const s=createGame(`positions-${seed}`);
+    for(const id of userSchool(s).roster)teams[s.players[id].position]++;
+    for(const id of s.cohort)prospects[s.players[id].position]++;
+  }
+  for(const distribution of [teams,prospects]) {
+    const total=Object.values(distribution).reduce((a,b)=>a+b,0);
+    for(const count of Object.values(distribution))assert.ok(count/total>.1&&count/total<.35);
+    assert.ok((distribution.PG+distribution.SG)/total<.55);
+  }
+});
 test('fixed seed reproduces world, scouting and match outcomes',()=>{
   const a=game(),b=game();
   for(const s of [a,b]){scout(s);go(s,14);command(s,'scrimmage',{opponentId:'s2'});command(s,'matchFinish');}
