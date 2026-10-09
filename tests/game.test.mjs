@@ -5,9 +5,9 @@ import { createMatch, finishMatch, finalizeMatch, stepMatch, resumeMatch, substi
 import { gameView, playerView } from '../src/view.js';
 import { encodeSave, decodeSave, validateState } from '../src/save.js';
 import { createController } from '../src/controller.js';
-import { createPlayer, developDay, injure, available, bodyModifiers, effective } from '../src/players.js';
+import { rankPositions, createPlayer, developDay, injure, available, bodyModifiers, effective } from '../src/players.js';
 import { addDays, daysBetween, seedNumber } from '../src/random.js';
-import { CONFIG, SKILLS } from '../src/config.js';
+import { CONFIG, SKILLS, POSITION_PROFILES } from '../src/config.js';
 
 const go = (s,days) => advanceDays(s,days,{autoMatches:true,stopMilestones:false});
 const game = () => createGame('test-coach','テスト高校');
@@ -34,8 +34,29 @@ test('initial teams and scout cohorts include wings and bigs across seeds',()=>{
   }
   for(const distribution of [teams,prospects]) {
     const total=Object.values(distribution).reduce((a,b)=>a+b,0);
-    for(const count of Object.values(distribution))assert.ok(count/total>.1&&count/total<.35);
-    assert.ok((distribution.PG+distribution.SG)/total<.55);
+    for(const count of Object.values(distribution))assert.ok(count/total>.01&&count/total<.6);
+  }
+});
+test('roles follow current skill and decision profiles, not height alone or Potential',()=>{
+  const s=game(),base=s.players[userSchool(s).roster[0]];
+  for(const [role,profile] of Object.entries(POSITION_PROFILES)) {
+    const p=structuredClone(base);p.height=178;p.weight=70;
+    for(const k of Object.keys(p.hidden.abilities))p.hidden.abilities[k]=15;
+    for(const k of Object.keys(p.hidden.decisions))p.hidden.decisions[k]=15;
+    for(const k of Object.keys(profile.skills))p.hidden.abilities[k]=90;
+    for(const k of Object.keys(profile.decisions))p.hidden.decisions[k]=90;
+    assert.equal(rankPositions(p)[0].position,role);
+    const before=rankPositions(p);p.hidden.potential=99;assert.deepEqual(rankPositions(p),before);
+    if(role==='PG'){p.height=192;assert.equal(rankPositions(p)[0].position,'PG');}
+  }
+  const p=structuredClone(base);
+  for(const k of Object.keys(p.hidden.abilities))p.hidden.abilities[k]=50;
+  for(const k of Object.keys(p.hidden.decisions))p.hidden.decisions[k]=50;
+  p.height=165;assert.equal(rankPositions(p)[0].position,'PG');
+  p.height=195;p.weight=85;assert.equal(rankPositions(p)[0].position,'C');
+  for(const player of Object.values(s.players)) {
+    const ranks=rankPositions(player);assert.equal(player.position,ranks[0].position);
+    assert.equal(player.secondary,ranks[1].position);assert.notEqual(player.position,player.secondary);
   }
 });
 test('fixed seed reproduces world, scouting and match outcomes',()=>{

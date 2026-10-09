@@ -5,15 +5,6 @@ export const CONFIG = Object.freeze({
   dailyGrowth: 0.022, focusGrowth: 3.6, experienceGrowth: 0.016,
   injuryBaseRisk: 0.00009, scoutActionsPerMonth: 2,
   potential: { modeStars: 2.4, spreadStars: 0.35, minStars: 0.5, maxStars: 5, unitsPerStar: 20 },
-  // Local school roles overlap in size; a center need not be 185 cm tall.
-  positionBands: [
-    { below:160, weights:[8,1,0,0,0] },
-    { below:167, weights:[5,3,1,0,0] },
-    { below:171, weights:[1,4,4,2,1] },
-    { below:175, weights:[0,1,3,4,2] },
-    { below:181, weights:[0,0,1,3,4] },
-    { below:201, weights:[0,0,0,1,5] },
-  ],
   quarterSeconds: 600, overtimeSeconds: 300, quarters: 4, shotClock: 24,
   court: { length: 28, width: 15, columns: 15, rows: 12 },
   match: { stepSeconds: 3, baseTurnover: 0.07, shotBase: 0.29,
@@ -57,3 +48,13 @@ export const DESTINATIONS = {
   district: { name:'地区大会', text:'様々な役割の選手をまとめて観察できる。以前の候補を再び見かけることも。', count:5 },
   prefecture: { name:'県大会上位', text:'実績のある選手が集まる。他校からの関心も高く、勧誘は容易ではない。', count:6 },
 };
+
+// Role suitability uses current skills and role-specific decisions, never Potential.
+export const POSITION_PROFILES = {
+  PG: { height:165, sizeWeight:.18, massWeight:0, skills:{handling:3,passing:3,speed:2,acceleration:1}, decisions:{passDecision:3,shotSelection:1,driveDecision:1} },
+  SG: { height:173, sizeWeight:.18, massWeight:0, skills:{three:3,midrange:2,speed:1,finishing:1}, decisions:{shotSelection:3,offBall:2,spacing:1} },
+  SF: { height:179, sizeWeight:.22, massWeight:.03, skills:{finishing:2,three:2,perimeter:3,speed:1}, decisions:{driveDecision:2,offBall:2,closeout:2} },
+  PF: { height:184, sizeWeight:.28, massWeight:.08, skills:{rebounding:3,interior:2,strength:2,finishing:2}, decisions:{help:3,rotation:1,screenCoverage:1} },
+  C: { height:191, sizeWeight:.35, massWeight:.12, skills:{rebounding:3,interior:3,post:2,strength:2}, decisions:{help:2,rotation:2,screenCoverage:2} },
+};
+export const POSITION_BALANCE = { skillWeight:.75, decisionWeight:.25, referenceWeight:68, massLimit:3 };

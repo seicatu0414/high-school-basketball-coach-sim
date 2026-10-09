@@ -1,5 +1,5 @@
-import { CONFIG, SKILLS, PHYSICAL, DECISIONS, GRADES, TRAINING, CONDITION_TECH, CONDITION_TRAIN, POSITIONS } from './config.js';
-import { random, integer, pick, weighted, bell, clamp, academicYear } from './random.js';
+import { CONFIG, SKILLS, PHYSICAL, DECISIONS, GRADES, TRAINING, CONDITION_TECH, CONDITION_TRAIN, POSITIONS, POSITION_PROFILES, POSITION_BALANCE } from './config.js';
+import { random, integer, pick, bell, clamp, academicYear } from './random.js';
 
 const surnames = '青木 石川 上田 遠藤 大野 加藤 木村 小林 佐藤 高橋 田中 中村 西村 橋本 藤井 松本 三浦 森 山崎 吉田 渡辺 岡本 清水 福田 坂本 池田 林 前田 井上 安藤'.split(' ');
 const names = '蓮 悠真 湊 蒼 空 陽太 颯太 大翔 樹 陸 翔 真央 晴人 悠斗 光 琉生 奏太 海斗 律 伊織 智也 晃 直樹 拓海 歩 直人 智輝 隼人 大地 仁'.split(' ');
@@ -13,13 +13,9 @@ export function createPlayer(s, { grade=3, stage='middleSchool', schoolId=null, 
   const id = `p${s.nextId++}`;
   const bucket = random(s);
   const height = bucket < .04 ? 140 + 19 * Math.sqrt(random(s)) : bucket < .89 ? 160 + 20 * bell(s) : bucket < .98 ? 181 + 9 * Math.pow(random(s),1.8) : 191 + 9 * Math.pow(random(s),2.5);
-  const weights=CONFIG.positionBands.find(b=>height<b.below).weights;
-  const position=weighted(s,POSITIONS.filter((_,i)=>weights[i]>0),pos=>weights[POSITIONS.indexOf(pos)]);
   const high = stage === 'highSchool' ? grade * 7 : 0;
   const abilities = Object.fromEntries(Object.keys(SKILLS).map(k => [k, clamp(8 + bell(s)*36 + high + (random(s)<.09?14:0),3,78)]));
   const specialty = pick(s,Object.keys(SKILLS)); abilities[specialty] += integer(s,5,12);
-  if(position==='C'||position==='PF') { abilities.post+=7; abilities.rebounding+=7; abilities.handling-=5; }
-  else { abilities.handling+=6; abilities.passing+=5; }
   const frame = random(s), natural = Math.max(45, (height - 105) * (.88 + frame*.27));
   const resistanceRoll = random(s);
   const resistance = resistanceRoll < .85 ? 60 + 25 * Math.pow(random(s),2) : resistanceRoll < .87 ? 90 + 9*Math.pow(random(s),3) : 55 * Math.pow(random(s),.25);
@@ -27,7 +23,7 @@ export function createPlayer(s, { grade=3, stage='middleSchool', schoolId=null, 
   const portraitSeed = integer(s,1,2147483646);
   const p = {
     id, name:`${pick(s,surnames)} ${pick(s,names)}`, stage, grade, schoolId, entryYear,
-    position, secondary: POSITIONS[clamp(POSITIONS.indexOf(position)+(random(s)<.5?-1:1),0,4)],
+    position:'PG', secondary:'SG',
     hand: random(s)<.13?'左':'右', region:'緑川県', previousTeam:`${pick(s,['若葉','朝日','南ヶ丘','川西','新町','泉','山手','向陽'])}${random(s)<.2?'クラブ':'中学校'}`,
     height:height + (stage==='highSchool'?grade*1.4:0), weight:natural-3+high*.18, portraitSeed,
     hidden: {
@@ -46,6 +42,7 @@ export function createPlayer(s, { grade=3, stage='middleSchool', schoolId=null, 
     recruiting:{ discovered:false, observations:0, interest:integer(s,20,65), contacts:0, status:'未接触', shortlisted:false, needsReobservation:false },
   };
   p.hidden.heightCeiling = Math.max(p.height, p.hidden.heightCeiling);
+  const roles=rankPositions(p);p.position=roles[0].position;p.secondary=roles[1].position;
   return p;
 }
 export function record(p,date,text,type='event') { p.history.push({date,text,type}); }
@@ -141,4 +138,17 @@ export function developDay(s,p,school) {
     const risk=CONFIG.injuryBaseRisk*(1+(100-h.injuryResistance)/30)*(1+p.fatigue/35+p.cumulativeFatigue/70)*(intensity==='hard'?2.2:1);
     if(random(s)<risk)injure(s,p);
   }
+}
+
+// Internal suitability is not part of the player-facing DTO.
+export function rankPositions(p) {
+  const b=POSITION_BALANCE;
+  const average=(values,weights)=>Object.entries(weights).reduce((sum,[key,w])=>sum+values[key]*w,0)/Object.values(weights).reduce((a,c)=>a+c,0);
+  return POSITIONS.map(position=>{
+    const profile=POSITION_PROFILES[position];
+    const score=b.skillWeight*average(p.hidden.abilities,profile.skills)+b.decisionWeight*average(p.hidden.decisions,profile.decisions)
+      -Math.abs(p.height-profile.height)*profile.sizeWeight
+      +clamp((p.weight-b.referenceWeight)*profile.massWeight,-b.massLimit,b.massLimit);
+    return {position,score};
+  }).sort((a,b)=>b.score-a.score);
 }
