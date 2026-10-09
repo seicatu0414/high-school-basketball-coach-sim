@@ -29,4 +29,5 @@ const html=fs.readFileSync(path.join(root,'index.html'),'utf8')
   .replace('<link rel="stylesheet" href="./src/styles.css">',`<style>${css}</style>`)
   .replace('<script type="module" src="./src/app.js"></script>',`<script>${bundle.replaceAll('</script','<\\/script')}</script>`);
 fs.writeFileSync(path.join(dist,'play.html'),html);
-console.log(`Build complete: ${files.length} checked modules + index.html + CSS -> dist/; standalone: dist/play.html`);
+execFileSync(process.execPath,[path.join(root,'scripts/create-demo.mjs'),path.join(dist,'saves')],{stdio:'inherit'});
+console.log(`Build complete: ${files.length} checked modules + index.html + CSS -> dist/; standalone: dist/play.html; experience saves: dist/saves/`);

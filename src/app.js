@@ -23,8 +23,8 @@ function toast(message,error=false) {
   toastBox.textContent=message;toastBox.className=error?'visible error':'visible';clearTimeout(toastTimer);toastTimer=setTimeout(()=>toastBox.className='',5000);
 }
 function persist(silent=true) {
-  try {controller.save();if(!silent)toast('このブラウザにセーブしました。');}
-  catch {toast('ブラウザへの保存に失敗しました。「JSON保存」でファイルを書き出してください。',true);}
+  try {controller.save();if(!silent)toast('このブラウザにセーブしました。');return true;}
+  catch {toast('ブラウザへの保存に失敗しました。「JSON保存」でファイルを書き出してください。',true);return false;}
 }
 function dispatch(type,args={},save=true) {
   try {v=controller.dispatch(type,args);if(save)persist();render();return true;}
@@ -200,7 +200,7 @@ app.addEventListener('click',async event=>{
     try{const blob=new Blob([controller.export()],{type:'application/json'}),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=`aoba-${v.date}.json`;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('セーブファイルを書き出しました。');}catch(e){toast(e.message,true);}return;
   }
   if(a==='import'){document.querySelector('#import-save').click();return;}
-  if(a==='title'){stopPlayback();persist();v=null;selected=null;render();return;}
+  if(a==='title'){stopPlayback();if(!persist())return;v=null;selected=null;render();return;}
   if(a==='help'){help();return;}
   if(a==='compare'){showComparison();return;}
   if(a==='play'){play();return;}
@@ -255,5 +255,5 @@ document.querySelector('#import-save').addEventListener('change',async event=>{
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&selected){selected=null;render();}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&v){stopPlayback();persist();}});
-window.addEventListener('beforeunload',()=>{if(v)persist();});
+window.addEventListener('beforeunload',event=>{if(v&&!persist()){event.preventDefault();event.returnValue='';}});
 render();

@@ -32,6 +32,7 @@ node scripts/soak.mjs 30
 
 - `dist/index.html` と `dist/src/`：静的配信用。
 - `dist/play.html`：ダブルクリックで遊べる単体HTML。
+- `dist/saves/`：ビルド時に自動生成する入部直後・卒業後の体験用JSON。配布時はこのフォルダをHTMLと一緒に含めてください。
 - `node scripts/serve.mjs --dist`：ビルド結果をローカル配信。
 - npm start / npm run build / npm test / npm run test:soak も利用できます。
 
@@ -81,12 +82,12 @@ node scripts/soak.mjs 30
 
 ## 体験用セーブ
 
-配布物の `saves/` を「JSON読込」から開いてください。
+ビルド後の `dist/saves/`（配布物ではHTMLと同じ場所の `saves/`）を「JSON読込」から開いてください。
 
 - `01-new-recruit-2027.json`：**林 海斗**が入部した2027年4月。個別3P練習とスタメン設定済み。ここから方針を変えて育成できます。
-- `02-graduation-2030.json`：同選手が36試合・310得点を記録して卒業した2030年4月。学校史から成長と出場記録を確認できます。
+- `02-graduation-2030.json`：同選手が39試合・421得点を記録して卒業した2030年4月。学校史から成長と出場記録を確認できます。
 
-実際のゲームコマンドから生成したセーブです。再現：`node scripts/create-demo.mjs demo-saves`。
+実際のゲームコマンドから生成したセーブです。ビルドせずに単独生成する場合：`node scripts/create-demo.mjs dist/saves`。
 
 ## 実装構成
 
@@ -100,7 +101,7 @@ node scripts/soak.mjs 30
 | src/view.js | Hidden Stateを含まない明示的な表示DTO |
 | src/save.js / controller.js | バージョン付き保存、検証、UIの状態境界 |
 | src/app.js / court.js / portrait.js | UI、補間表示、人物seedに基づく顔 |
-| tests/game.test.mjs | 20件のドメイン・再現性・世代交代テスト |
+| tests/game.test.mjs | 22件のドメイン・再現性・世代交代テスト |
 
 クラウド、認証、課金、外部画像・フォントは使用しません。配信サーバーは127.0.0.1にのみバインドし、アプリの静的ファイルだけを公開します。
 

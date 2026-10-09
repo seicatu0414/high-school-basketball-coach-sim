@@ -117,6 +117,20 @@ test('playing time sums to five players per team and bench earns no experience',
   assert.ok(m.score[0]>0&&m.score[1]>0);assert.notEqual(m.score[0],m.score[1]);
   for(let side=0;side<2;side++)assert.equal(m.score[side],s.schools.find(t=>t.id===m.schoolIds[side]).roster.reduce((sum,id)=>sum+m.stats[id].points,0));
 });
+test('both teams keep second-half attacking baskets throughout overtime',()=>{
+  for(const side of [0,1]) {
+    const targets=[];
+    for(const quarter of [1,2,3,4,5,6]) {
+      const s=game(),m=createMatch(s,'s0','s1');
+      m.quarter=quarter;m.possession=side;resumeMatch(m);stepMatch(s,m);
+      targets.push(m.lineups[side].map(id=>m.spatial[id].target%15));
+    }
+    assert.deepEqual(targets[0],targets[1]);
+    assert.notDeepEqual(targets[1],targets[2]);
+    for(const i of [3,4,5])assert.deepEqual(targets[i],targets[2]);
+    assert.ok(targets[4].every(x=>side===0?x<7:x>7));
+  }
+});
 test('substitution and timeout change the live match, with legal intervention checks',()=>{
   const s=game(),m=createMatch(s,'s0','s1'),out=m.lineups[0][0],incoming=userSchool(s).roster.find(id=>!m.lineups[0].includes(id));
   substitute(s,m,out,incoming);assert.ok(m.lineups[0].includes(incoming));assert.ok(!m.spatial[out]);
@@ -155,6 +169,21 @@ test('save rejects damaged payload, unsupported version and invalid roster befor
   const future=JSON.parse(text);future.version=999;assert.throws(()=>decodeSave(JSON.stringify(future)),/このゲーム/);
   const store=new Map(),controller=createController({getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)});
   controller.start('stable','保存高校');const before=controller.view();assert.throws(()=>controller.load('garbage'));assert.deepEqual(controller.view(),before);
+});
+test('unavailable or rejecting browser storage fails save but preserves JSON backup',()=>{
+  for(const storage of [null,undefined,{getItem(){throw Error('denied');},setItem(){throw Error('quota');}}]) {
+    const controller=createController(storage);controller.start('backup','保存高校');
+    const before=controller.view();
+    assert.equal(controller.hasSaved(),false);
+    assert.throws(()=>controller.save());
+    assert.deepEqual(controller.view(),before);
+    const restored=createController(null);restored.load(controller.export());
+    assert.deepEqual(restored.view(),before);
+  }
+  const values=new Map(),controller=createController({getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v)});
+  controller.start('persist','保存高校');const data=controller.save();
+  assert.equal(controller.hasSaved(),true);assert.equal([...values.values()][0],data);
+  assert.deepEqual(controller.load(),controller.view());
 });
 test('date skipping stops at official fixtures and cannot silently bypass them',()=>{
   const s=game();advanceDays(s,100);assert.equal(s.date,'2026-06-01');assert.ok(pendingFixture(s));

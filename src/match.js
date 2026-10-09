@@ -27,7 +27,7 @@ function log(m,text,actorId=null,type='play') {
   m.log.push({elapsed:m.elapsed,quarter:m.quarter,text,actorId,type});
   if(m.log.length>160)m.log.shift();
 }
-const attacksRight = (m,side) => (side===0) !== (m.quarter>=3 && m.quarter<=4);
+const attacksRight = (m,side) => (side===0) !== (m.quarter>=3);
 const attackZone = (m,side,x,y) => zone(attacksRight(m,side)?x:14-x,y);
 function reaction(m,id,type) { m.reactions.push({playerId:id,type,startedAt:m.elapsed,duration:3}); }
 function initializeSpatial(m) {
