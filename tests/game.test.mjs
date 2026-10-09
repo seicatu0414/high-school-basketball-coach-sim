@@ -5,12 +5,25 @@ import { createMatch, finishMatch, finalizeMatch, stepMatch, resumeMatch, substi
 import { gameView, playerView } from '../src/view.js';
 import { encodeSave, decodeSave, validateState } from '../src/save.js';
 import { createController } from '../src/controller.js';
-import { developDay, injure, available, bodyModifiers, effective } from '../src/players.js';
+import { createPlayer, developDay, injure, available, bodyModifiers, effective } from '../src/players.js';
 import { addDays, daysBetween, seedNumber } from '../src/random.js';
 import { CONFIG, SKILLS } from '../src/config.js';
 
 const go = (s,days) => advanceDays(s,days,{autoMatches:true,stopMilestones:false});
 const game = () => createGame('test-coach','テスト高校');
+
+test('true potential clusters near 2.4 stars and high ceilings are rare',()=>{
+  const s={rng:seedNumber('potential-population'),nextId:1,date:'2026-04-01'};
+  const bins=Array(12).fill(0);let sum=0,high=0;
+  for(let i=0;i<10000;i++) {
+    const p=createPlayer(s),stars=p.hidden.potential/20;
+    assert.ok(stars>=.5&&stars<=5);sum+=stars;if(stars>=4)high++;
+    bins[Math.min(11,Math.max(0,Math.floor((stars-.2)/.4)))]++;
+  }
+  assert.ok(Math.abs(sum/10000-2.4)<.04);
+  assert.equal(bins.indexOf(Math.max(...bins)),5,'2.2–2.6 is the most common band');
+  assert.ok(high>20&&high<200,'4+ stars remain possible but below 2%');
+});
 
 test('fixed seed reproduces world, scouting and match outcomes',()=>{
   const a=game(),b=game();

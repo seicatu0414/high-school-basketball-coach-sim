@@ -86,3 +86,7 @@
 ## 暫定技術
 
 ブラウザJavaScript ES modules＋Canvas 2D＋localStorage、Node.js標準機能のみ。Windowsでの起動容易性と全体ループを優先。この選択は製品版のゲームエンジンやSteam展開技術を確定しない。
+
+## Potential分布のプレイ調整
+
+真のPotentialは星換算2.4が最頻となる分布へ変更（P-002）。初期チーム・AI校・中学生に共通。推定は誤差つきのまま。既存セーブの選手は維持し、新規生成から適用する。

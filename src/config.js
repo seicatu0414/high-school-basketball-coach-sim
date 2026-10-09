@@ -4,6 +4,7 @@ export const CONFIG = Object.freeze({
   normalIncomingMax: 6, cohortSize: 108, localSchools: 8,
   dailyGrowth: 0.022, focusGrowth: 3.6, experienceGrowth: 0.016,
   injuryBaseRisk: 0.00009, scoutActionsPerMonth: 2,
+  potential: { modeStars: 2.4, spreadStars: 0.35, minStars: 0.5, maxStars: 5, unitsPerStar: 20 },
   quarterSeconds: 600, overtimeSeconds: 300, quarters: 4, shotClock: 24,
   court: { length: 28, width: 15, columns: 15, rows: 12 },
   match: { stepSeconds: 3, baseTurnover: 0.07, shotBase: 0.29,

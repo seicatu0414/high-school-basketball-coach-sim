@@ -85,7 +85,7 @@ node scripts/soak.mjs 30
 ビルド後の `dist/saves/`（配布物ではHTMLと同じ場所の `saves/`）を「JSON読込」から開いてください。
 
 - `01-new-recruit-2027.json`：**林 海斗**が入部した2027年4月。個別3P練習とスタメン設定済み。ここから方針を変えて育成できます。
-- `02-graduation-2030.json`：同選手が39試合・421得点を記録して卒業した2030年4月。学校史から成長と出場記録を確認できます。
+- `02-graduation-2030.json`：同選手が40試合・434得点を記録して卒業した2030年4月。学校史から成長と出場記録を確認できます。
 
 実際のゲームコマンドから生成したセーブです。ビルドせずに単独生成する場合：`node scripts/create-demo.mjs dist/saves`。
 
@@ -101,10 +101,12 @@ node scripts/soak.mjs 30
 | src/view.js | Hidden Stateを含まない明示的な表示DTO |
 | src/save.js / controller.js | バージョン付き保存、検証、UIの状態境界 |
 | src/app.js / court.js / portrait.js | UI、補間表示、人物seedに基づく顔 |
-| tests/game.test.mjs | 22件のドメイン・再現性・世代交代テスト |
+| tests/game.test.mjs | 23件のドメイン・再現性・世代交代テスト |
 
 クラウド、認証、課金、外部画像・フォントは使用しません。配信サーバーは127.0.0.1にのみバインドし、アプリの静的ファイルだけを公開します。
 
 この実装は `docs/v0.55-todays-spec-sync` の `1c9a78e66f6970f958f3c3342d3d5e87f2d15f36` を基点とする `prototype/playable-coach-loop` branchです。PRのbaseも指定仕様branch。mainへ直接commit・mergeしません。
 
 元の仕様一覧は [docs/00_INDEX.md](docs/00_INDEX.md)。
+
+新規生成選手の真のPotentialは星換算2.4付近が最多となる分布です。推定評価には誤差が残ります。既存セーブの選手は変更されないため、初期チームから新バランスを体験するには新しく就任してください。

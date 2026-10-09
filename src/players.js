@@ -3,6 +3,12 @@ import { random, integer, pick, bell, clamp, academicYear } from './random.js';
 
 const surnames = '青木 石川 上田 遠藤 大野 加藤 木村 小林 佐藤 高橋 田中 中村 西村 橋本 藤井 松本 三浦 森 山崎 吉田 渡辺 岡本 清水 福田 坂本 池田 林 前田 井上 安藤'.split(' ');
 const names = '蓮 悠真 湊 蒼 空 陽太 颯太 大翔 樹 陸 翔 真央 晴人 悠斗 光 琉生 奏太 海斗 律 伊織 智也 晃 直樹 拓海 歩 直人 智輝 隼人 大地 仁'.split(' ');
+function generatePotential(s) {
+  const c=CONFIG.potential,u=random(s);
+  // Logistic population: peak at 2.4 stars, with rare high-ceiling prospects.
+  // Keep the existing internal ability scale and one RNG draw per player.
+  return clamp(c.modeStars+c.spreadStars*Math.log(u/(1-u)),c.minStars,c.maxStars)*c.unitsPerStar;
+}
 export function createPlayer(s, { grade=3, stage='middleSchool', schoolId=null, entryYear=academicYear(s.date)+1 }={}) {
   const id = `p${s.nextId++}`;
   const bucket = random(s);
@@ -26,7 +32,7 @@ export function createPlayer(s, { grade=3, stage='middleSchool', schoolId=null, 
     hidden: {
       abilities, decisions: Object.fromEntries(DECISIONS.map(k=>[k,12+bell(s)*65])),
       tactics: { learningSpeed:20+bell(s)*70, adaptability:20+bell(s)*70, awareness:20+bell(s)*70, compliance:20+bell(s)*70 },
-      mental:{clutch:20+bell(s)*70}, potential: 57+random(s)*41,
+      mental:{clutch:20+bell(s)*70}, potential: generatePotential(s),
       growthSpeed:.55+random(s)*1.1, growthCurve:pick(s,['early','steady','late']),
       heightCeiling:height+3+Math.pow(random(s),1.4)*19, bodyFrame:frame,
       naturalWeightRange:[natural,natural+8], weightTendency:.5+random(s), muscleTendency:.5+random(s),
