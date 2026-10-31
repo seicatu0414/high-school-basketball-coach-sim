@@ -1,4 +1,4 @@
-# MVP Scope — synchronized with Requirements v0.55
+# MVP Scope — synchronized with Requirements v0.56
 
 `02_REQUIREMENTS.md` と矛盾する場合はRequirementsを優先する。
 
@@ -26,7 +26,7 @@
 - hidden technical / physical abilities
 - decision attributes
 - decomposed Basketball IQ
-- Mental structure（v0.55では主にclutch）
+- Mental structure（v0.56では主にclutch）
 - hidden injury resistance
 - hidden Potential / growth curve
 - hidden height growth ceiling
@@ -182,3 +182,12 @@
 2. 3年間の監督判断を豊かにするか
 3. 不完全情報・育成・試合・履歴のいずれかを成立させるために必要か
 4. 既存の簡略版では成立しないか
+
+## v0.56で明確化した合格条件
+
+- 3年間の運営に加え、初年度の中学生候補が入学・育成・卒業する約4年間を通せる。
+- 主適性・副適性を身長と能力・判断の組合せで扱い、真の潜在能力は2.4付近を最多とする。
+- 駒の選手表現でも、ボールはパス・シュート・こぼれ・確保を連続して表示する。
+- 攻撃方向、2P・3P・FT各投、成功・失敗、疲労を理解できる。リバウンド獲得者の瞬間移動は不合格。
+- 保存不能を成功扱いしない。体験用データを案内通り利用できる。
+- 試作品のテスト成功を、競技の正しさや製品の合格と同一視しない。
