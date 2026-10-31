@@ -36,10 +36,16 @@
 
 ## Status
 
-- Requirements: **v0.5**
+- Requirements: **v0.56**
 - Game engine / UI framework: **未決定**
-- Initial platform: **未決定**
+- 製品の最終目標: **Steamで発売**
 - Real schools / real players: **使用しない**
 - MVP match visualization: **2Dを第一候補**
 
 実装技術が決まるまでは、AIは要求仕様から勝手にフレームワークやサーバー構成を確定しないこと。
+
+## v0.56の更新管理
+
+既存のファイル・章・決定番号を維持し、v0.55からの変更を差分で管理する。技術は再選定するため、本仕様では具体的な技術スタックを記載しない。実装コードの転載・引用・疑似コードの追加は行わない。
+
+試合の既存仕様を補足する資料として、[競技規則](docs/10_BASKETBALL_RULES.md)と[競技の因果関係・傾向](docs/11_BASKETBALL_TENDENCIES.md)を追加した。これらは別の正本ではなく、要求仕様・試合仕様から参照する詳細資料。現状との差異は[決定記録のv0.56照合表](docs/06_DECISIONS.md)で管理する。

@@ -27,6 +27,17 @@
 
 ## Version
 
-- Requirements version: `v0.5`
+- Requirements version: `v0.56`
 - Documentation language: Japanese
-- Project stage: pre-implementation / requirements design
+- Project stage: 試作品との照合を踏まえた製品仕様の更新
+
+## v0.56の補足資料
+
+- [美術方針](07_ART_DIRECTION.md)
+- [試合仕様](08_MATCH_ENGINE.md)
+- [競技規則の確認事項](10_BASKETBALL_RULES.md)
+- [競技の因果関係・傾向](11_BASKETBALL_TENDENCIES.md)
+
+既存の要求仕様を正本とし、補足資料を独立した別仕様として管理しない。競技の詳細は上記資料を参照し、矛盾があれば要求・決定記録・試合仕様を合わせて修正する。試作品の未達や暫定値は決定記録の照合表に記録し、製品の正解へ昇格させない。
+
+最終目標はSteam発売。技術は再選定。確認日：2026年10月11日。
